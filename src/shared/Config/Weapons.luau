@@ -83,7 +83,7 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(222, 228, 236),
 			GuardColor = Color3.fromRGB(96, 98, 110),
 			GripColor = Color3.fromRGB(46, 34, 28),
-			ModelAssetId = 0, -- assets/models/sword_steel/sword_steel.fbx
+			ModelAssetId = 100392501130659, -- assets/models/sword_steel/sword_steel.fbx
 		},
 	},
 	DawnBlade = {

@@ -56,7 +56,7 @@ local ui = {}
 
 local shownHp, trailHp, shownStamina = 1, 1, 1
 local flash = { text = "", color = COLORS.text, untilTime = 0 }
-local target = { model = nil, name = "", untilTime = 0, health = 0, maxHealth = 1 }
+local target = { model = nil, name = "", untilTime = 0, health = 0, maxHealth = 1, contributors = {} }
 local money = { shown = 0, target = 0, initialized = false }
 
 local function corner(parent: Instance, radius: number)
@@ -199,6 +199,48 @@ local function build()
 	})
 	ui.targetFill, ui.targetTrail = bar(targetPanel, 18, 8, COLORS.enemy, BAR_WIDTH * 0.8)
 
+	-- Таблица урона под полоской HP цели: до 5 строк (лицо, ник, % от изначального HP).
+	ui.leaderRows = {}
+
+	for index = 1, 5 do
+		local row = frame({
+			Position = UDim2.fromOffset(0, 28 + (index - 1) * 20),
+			Size = UDim2.new(1, 0, 0, 18),
+			BackgroundTransparency = 1,
+			Visible = false,
+			Parent = targetPanel,
+		})
+
+		local face = Instance.new("ImageLabel")
+		face.BackgroundColor3 = COLORS.barBack
+		face.BackgroundTransparency = 0.2
+		face.BorderSizePixel = 0
+		face.Position = UDim2.fromOffset(0, 1)
+		face.Size = UDim2.fromOffset(16, 16)
+		face.ScaleType = Enum.ScaleType.Crop
+		face.Parent = row
+		corner(face, 8)
+
+		local name = label({
+			Position = UDim2.fromOffset(22, 0),
+			Size = UDim2.new(1, -74, 1, 0),
+			TextSize = 11,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Parent = row,
+		})
+
+		local percent = label({
+			Position = UDim2.fromOffset(0, 0),
+			Size = UDim2.fromScale(1, 1),
+			TextSize = 11,
+			Font = Enum.Font.Gotham,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = row,
+		})
+
+		ui.leaderRows[index] = { row = row, face = face, name = name, percent = percent }
+	end
+
 	-- Прицел Shift-Lock.
 	local crosshair = frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -295,6 +337,53 @@ local function hpColor(ratio: number): Color3
 	return COLORS.red
 end
 
+-- 3.4 → "3.4%", 12.7 → "13%", 0.4 → "<1%"
+local function formatPercent(value: number): string
+	if value < 1 then
+		return "<1%"
+	end
+	if value < 10 then
+		return ("%.1f%%"):format(value)
+	end
+	return ("%d%%"):format(math.floor(value + 0.5))
+end
+
+local function resizeTargetPanel(count: number)
+	local rows = math.clamp(count, 0, 5)
+	local height = if rows == 0 then 40 else 30 + rows * 20
+	ui.targetPanel.Size = UDim2.fromOffset(BAR_WIDTH * 0.8 + 24, height)
+end
+
+local function applyContributors(contributors)
+	if not ui.leaderRows then
+		return
+	end
+
+	local list = if type(contributors) == "table" then contributors else {}
+
+	for index, entry in list do
+		if index > 5 then
+			break
+		end
+
+		local row = ui.leaderRows[index]
+		if row and type(entry) == "table" then
+			row.row.Visible = true
+			row.face.Image = ("rbxthumb://type=AvatarHeadShot&id=%d&w=48&h=48"):format(entry.userId or 0)
+			row.name.Text = entry.name or "?"
+			row.name.TextColor3 = if entry.userId == player.UserId then COLORS.money else COLORS.text
+			row.percent.Text = formatPercent(entry.percent or 0)
+		end
+	end
+
+	for index = math.min(#list, 5) + 1, 5 do
+		ui.leaderRows[index].row.Visible = false
+	end
+
+	target.contributors = list
+	resizeTargetPanel(#list)
+end
+
 local function showFlash(text: string, color: Color3, duration: number?)
 	flash.text = text
 	flash.color = color
@@ -354,6 +443,11 @@ local function onEvent(event)
 		target.health = event.targetHealth or 0
 		target.maxHealth = math.max(event.targetMaxHealth or 1, 1)
 		target.untilTime = os.clock() + TARGET_SHOW_TIME
+		applyContributors(event.contributors)
+	elseif kind == Kind.TargetContributors and event.target then
+		if target.model == event.target then
+			applyContributors(event.contributors)
+		end
 	elseif kind == Kind.Parried then
 		showFlash("PARRY!", COLORS.parry, 1)
 	elseif kind == Kind.Dodged then

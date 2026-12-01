@@ -48,6 +48,7 @@ Remotes.CombatEventKind = {
 	Dodged = "Dodged", -- удар прошёл сквозь i-frames рывка
 	TargetStaggered = "TargetStaggered", -- цель оглушена (парирование/стойка)
 	TargetDied = "TargetDied",
+	TargetContributors = "TargetContributors", -- топ урона по цели (остальным участникам боя)
 	PvpChanged = "PvpChanged", -- ответ на переключатель: enabled/pending или reason отказа
 }
 

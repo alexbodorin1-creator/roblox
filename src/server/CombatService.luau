@@ -109,6 +109,7 @@ function CombatService.hitArea(player: Player, opts): number
 					position = enemy.root.Position,
 					targetHealth = result.health,
 					targetMaxHealth = result.maxHealth,
+					contributors = EnemyService.getTopContributors(enemy, 5),
 				})
 				if result.staggered then
 					send(player, { kind = Kind.TargetStaggered, target = enemy.model, duration = result.staggerDuration })

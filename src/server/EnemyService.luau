@@ -252,6 +252,7 @@ function register(model: Model, config, spawnCFrame: CFrame, template: Model)
 		spawnCFrame = spawnCFrame,
 		template = template,
 		state = "Idle",
+		initialMaxHealth = config.MaxHealth,
 		stateUntil = now() + math.random() * config.PatrolWaitMax,
 		target = nil,
 		nextRetargetAt = 0,
@@ -388,6 +389,60 @@ function EnemyService.fromModel(model: Instance)
 	return nil
 end
 
+-- Топ игроков по урону: процент считается от изначального HP моба,
+-- поэтому кооп-дамаг по одному мобу не «раздувает» каждую строку.
+function EnemyService.getTopContributors(enemy, limit: number?)
+	local rows = {}
+
+	for player, entry in enemy.threat do
+		if player.Parent and entry.damage > 0 then
+			table.insert(rows, { player = player, damage = entry.damage })
+		end
+	end
+
+	table.sort(rows, function(a, b)
+		if a.damage == b.damage then
+			return a.player.UserId < b.player.UserId
+		end
+		return a.damage > b.damage
+	end)
+
+	local initialMaxHealth = math.max(enemy.initialMaxHealth or enemy.humanoid.MaxHealth, 1)
+	local result = {}
+
+	for index = 1, math.min(#rows, limit or 5) do
+		local row = rows[index]
+		table.insert(result, {
+			userId = row.player.UserId,
+			name = row.player.DisplayName,
+			damage = row.damage,
+			percent = math.clamp(row.damage / initialMaxHealth * 100, 0, 100),
+		})
+	end
+
+	return result
+end
+
+-- Каждому, кто уже бил моба (кроме ударившего), сразу обновляем таблицу:
+-- атакующий получает её же внутри события Hit.
+local function notifyContributors(enemy, skip: Player?)
+	if not combatEvent then
+		return
+	end
+
+	local contributors = EnemyService.getTopContributors(enemy, 5)
+
+	for player in enemy.threat do
+		if player ~= skip and player.Parent then
+			combatEvent:FireClient(player, {
+				kind = Remotes.CombatEventKind.TargetContributors,
+				target = enemy.model,
+				contributors = contributors,
+			})
+		end
+	end
+end
+
 local function stagger(enemy, duration: number)
 	enemy.state = "Staggered"
 	enemy.staggeredUntil = now() + duration
@@ -441,6 +496,9 @@ function EnemyService.takeDamage(enemy, damage: number, poiseDamage: number, sou
 	end
 
 	local died = humanoid.Health <= 0
+	if not died then
+		notifyContributors(enemy, source)
+	end
 	if died then
 		die(enemy)
 	end

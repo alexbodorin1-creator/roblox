@@ -19,6 +19,7 @@ local Config = Shared:WaitForChild("Config")
 local Combat = require(Config:WaitForChild("Combat"))
 local Weapons = require(Config:WaitForChild("Weapons"))
 local Enemies = require(Config:WaitForChild("Enemies"))
+local Pvp = require(Config:WaitForChild("Pvp"))
 local Hitbox = require(Shared:WaitForChild("Util"):WaitForChild("Hitbox"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
@@ -310,6 +311,16 @@ local function updateSprint()
 	end
 end
 
+---------------------------------------------------------------------------
+-- PvP (P / кнопка в HUD). Решение и все проверки — на сервере (PvpService).
+---------------------------------------------------------------------------
+
+function CombatClient.requestPvpToggle()
+	local attrs = Pvp.Attributes
+	local on = player:GetAttribute(attrs.Enabled) == true or player:GetAttribute(attrs.Pending) == true
+	remotes.pvp:FireServer(not on)
+end
+
 function CombatClient.getDashCooldown(): number
 	return math.max(nextDashAt - now(), 0)
 end
@@ -375,6 +386,7 @@ function CombatClient.init()
 	remotes.dash = Remotes.get(Remotes.Names.DashRequest)
 	remotes.block = Remotes.get(Remotes.Names.BlockState)
 	remotes.sprint = Remotes.get(Remotes.Names.SprintState)
+	remotes.pvp = Remotes.get(Remotes.Names.PvpToggle)
 
 	Remotes.get(Remotes.Names.CombatStats).OnClientEvent:Connect(onStats)
 	Remotes.get(Remotes.Names.CombatEvent).OnClientEvent:Connect(onCombatEvent)

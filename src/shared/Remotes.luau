@@ -17,6 +17,8 @@ Remotes.Names = {
 	DashRequest = "DashRequest", -- C→S: (direction: Vector3) запрос рывка
 	BlockState = "BlockState", -- C→S: (isBlocking: boolean) поднять/опустить блок
 	SprintState = "SprintState", -- C→S: (isHeld: boolean) LeftShift зажат/отпущен
+	PvpToggle = "PvpToggle", -- C→S: (enabled: boolean) включить/выключить PvP
+	MoneyChanged = "MoneyChanged", -- S→C: (balance: number, delta: number) баланс Col
 	CombatEvent = "CombatEvent", -- S→C: (event: Types.CombatEvent) события боя
 	CombatStats = "CombatStats", -- S→C: (stats: Types.CombatStats) HP/Stamina/состояние
 }
@@ -41,10 +43,12 @@ Remotes.CombatEventKind = {
 	Damaged = "Damaged", -- вы получили урон
 	Blocked = "Blocked", -- удар принят на блок
 	Parried = "Parried", -- успешное парирование
+	AttackParried = "AttackParried", -- ваш удар парировал другой игрок (вы оглушены)
 	GuardBroken = "GuardBroken", -- блок пробит, оглушение
 	Dodged = "Dodged", -- удар прошёл сквозь i-frames рывка
 	TargetStaggered = "TargetStaggered", -- цель оглушена (парирование/стойка)
 	TargetDied = "TargetDied",
+	PvpChanged = "PvpChanged", -- ответ на переключатель: enabled/pending или reason отказа
 }
 
 -- Создать все ремоуты заранее (вызывать на сервере при старте),

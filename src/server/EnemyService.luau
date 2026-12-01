@@ -1,8 +1,11 @@
 --!nonstrict
 
--- Серверные мобы: спавн, AI-автомат состояний, получение урона, стойка, респавн.
--- Состояния: Idle → Chase → Telegraph (красная подсветка) → Attack → Recover → Chase …
---            Staggered (после парирования/сбития стойки), Return (поводок), Dead.
+-- Серверные мобы: спавн группы, AI-автомат состояний, получение урона, стойка, респавн, награда.
+-- Цикл: Idle ⇄ Patrol → Chase → Telegraph (красная подсветка) → Attack → Recover → Chase …
+--       Staggered (после парирования/сбития стойки), Return (поводок), Dead → Respawn.
+-- Цель: сначала тот, кто больше всех бил моба за AggroMemory (агро-таблица),
+--       иначе текущая цель, иначе ближайший игрок в AggroRange (не в безопасной зоне).
+-- Каждый моб — независимая запись; один тик AI обходит всех, ошибка одного не роняет остальных.
 -- Удар моба по игроку разрешается через CombatService.resolveIncomingHit
 -- (подключается через setHitResolver, чтобы не было циклического require).
 
@@ -14,15 +17,21 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Enemies = require(Shared:WaitForChild("Config"):WaitForChild("Enemies"))
+local Pvp = require(Shared:WaitForChild("Config"):WaitForChild("Pvp"))
 local Hitbox = require(Shared:WaitForChild("Util"):WaitForChild("Hitbox"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SwordBuilder = require(Shared:WaitForChild("Util"):WaitForChild("SwordBuilder"))
 
 local SessionService = require(script.Parent.SessionService)
+local PvpService = require(script.Parent.PvpService)
+local EconomyService = require(script.Parent.EconomyService)
 
 local AI_TICK = 0.1
 local ATTACK_RANGE_TOLERANCE = 1
 local RETURN_ARRIVE_DISTANCE = 3
+local PATROL_ARRIVE_DISTANCE = 2.5
+local PATROL_TIMEOUT = 6
+local MOVE_REPATH_INTERVAL = 0.2
 local TELEGRAPH_COLOR = Color3.fromRGB(255, 40, 40)
 local STAGGER_COLOR = Color3.fromRGB(255, 220, 80)
 local ENEMY_TRAIL_COLOR = Color3.fromRGB(255, 80, 80)
@@ -170,8 +179,9 @@ local function setHighlight(enemy, color: Color3?)
 	end
 end
 
+
 ---------------------------------------------------------------------------
--- Регистрация и респавн
+-- Регистрация, смерть, награда, респавн
 ---------------------------------------------------------------------------
 
 local register
@@ -191,6 +201,19 @@ local function respawn(enemy)
 	register(model, enemy.config, enemy.spawnCFrame, enemy.template)
 end
 
+-- Награда каждому, кто внёс урон (кооперативно: не делится, а выдаётся всем).
+local function rewardContributors(enemy)
+	local reward = enemy.config.MoneyReward
+	if reward <= 0 then
+		return
+	end
+	for player, entry in enemy.threat do
+		if player.Parent and entry.damage > 0 then
+			EconomyService.add(player, reward, "kill:" .. enemy.config.Id)
+		end
+	end
+end
+
 local function die(enemy)
 	if enemy.state == "Dead" then
 		return
@@ -201,6 +224,8 @@ local function die(enemy)
 		enemy.billboard.Enabled = false
 	end
 	enemy.humanoid.Health = 0
+	rewardContributors(enemy)
+	enemy.model:SetAttribute(Remotes.CharacterAttributes.AIState, "Dead")
 	task.delay(enemy.config.RespawnTime, respawn, enemy)
 end
 
@@ -227,11 +252,16 @@ function register(model: Model, config, spawnCFrame: CFrame, template: Model)
 		spawnCFrame = spawnCFrame,
 		template = template,
 		state = "Idle",
-		stateUntil = 0,
+		stateUntil = now() + math.random() * config.PatrolWaitMax,
 		target = nil,
-		nextAttackAt = 0,
+		nextRetargetAt = 0,
+		nextMoveAt = 0,
+		nextAttackAt = now() + math.random(), -- рассинхрон атак группы
 		poise = 0,
 		staggeredUntil = 0,
+		threat = {}, -- [Player] = { damage, lastAt } — агро-таблица
+		-- Свой угол окружения цели, чтобы группа не толпилась в одной точке.
+		slotAngle = math.random() * math.pi * 2,
 	}
 
 	local highlight = Instance.new("Highlight")
@@ -273,14 +303,17 @@ local function groundCFrame(position: Vector3): CFrame
 		return CFrame.new(result.Position + Vector3.new(0, 3.5, 0))
 	end
 
-	local platform = Instance.new("Part")
-	platform.Name = "TrainingPlatform"
-	platform.Anchored = true
-	platform.Size = Vector3.new(60, 1, 60)
-	platform.Position = Vector3.new(position.X, 0, position.Z)
-	platform.Color = Color3.fromRGB(90, 95, 105)
-	platform.Material = Enum.Material.Slate
-	platform.Parent = workspace
+	local platform = workspace:FindFirstChild("TrainingPlatform")
+	if not platform then
+		platform = Instance.new("Part")
+		platform.Name = "TrainingPlatform"
+		platform.Anchored = true
+		platform.Size = Vector3.new(90, 1, 90)
+		platform.Position = Vector3.new(position.X, 0, position.Z)
+		platform.Color = Color3.fromRGB(90, 95, 105)
+		platform.Material = Enum.Material.Slate
+		platform.Parent = workspace
+	end
 	return CFrame.new(position.X, 4, position.Z)
 end
 
@@ -294,10 +327,16 @@ local function autoSpawn()
 			warn("[Башня] неизвестный моб в AutoSpawn: " .. tostring(entry.Id))
 			continue
 		end
+		local name = entry.Name or config.Id
 
 		-- Модель, уже расставленная в Studio, используется как есть.
-		local existing = workspace:FindFirstChild(config.Id)
-		if existing and existing:IsA("Model") and existing:FindFirstChildOfClass("Humanoid") then
+		local existing = workspace:FindFirstChild(name)
+		if
+			existing
+			and existing:IsA("Model")
+			and existing:FindFirstChildOfClass("Humanoid")
+			and not CollectionService:HasTag(existing, Enemies.Tag)
+		then
 			existing.Archivable = true
 			local template = existing:Clone()
 			template.Parent = templateFolder
@@ -306,6 +345,7 @@ local function autoSpawn()
 		end
 
 		local model = buildRig(config)
+		model.Name = name
 		local template = model:Clone()
 		template.Parent = templateFolder
 
@@ -338,6 +378,16 @@ function EnemyService.isAlive(enemy): boolean
 	return enemy.state ~= "Dead" and enemy.humanoid.Health > 0 and enemy.model.Parent ~= nil
 end
 
+-- Найти запись врага по модели (для скиллов/хитбоксов по Instance).
+function EnemyService.fromModel(model: Instance)
+	for _, enemy in enemies do
+		if enemy.model == model then
+			return enemy
+		end
+	end
+	return nil
+end
+
 local function stagger(enemy, duration: number)
 	enemy.state = "Staggered"
 	enemy.staggeredUntil = now() + duration
@@ -346,7 +396,18 @@ local function stagger(enemy, duration: number)
 	setHighlight(enemy, STAGGER_COLOR)
 end
 
--- Нанести урон мобу. Возвращает итог для клиента атакующего.
+local function addThreat(enemy, player: Player, amount: number)
+	local entry = enemy.threat[player]
+	if not entry then
+		entry = { damage = 0, lastAt = 0 }
+		enemy.threat[player] = entry
+	end
+	entry.damage += amount
+	entry.lastAt = now()
+end
+
+-- Нанести урон мобу. Безопасно вызывать для нескольких мобов в одном ударе:
+-- у каждого своя запись, общих мутаций нет. Возвращает итог для клиента атакующего.
 function EnemyService.takeDamage(enemy, damage: number, poiseDamage: number, source: Player?)
 	if not EnemyService.isAlive(enemy) then
 		return nil
@@ -361,10 +422,13 @@ function EnemyService.takeDamage(enemy, damage: number, poiseDamage: number, sou
 	local humanoid = enemy.humanoid
 	humanoid.Health = math.max(humanoid.Health - damage, 0)
 
-	-- Агр на ударившего.
-	if source and (enemy.state == "Idle" or enemy.state == "Return") then
-		enemy.target = source
-		enemy.state = "Chase"
+	-- Агро: ударивший попадает в таблицу угроз и сразу становится кандидатом в цели.
+	if source then
+		addThreat(enemy, source, damage)
+		enemy.nextRetargetAt = 0
+		if enemy.state == "Idle" or enemy.state == "Patrol" or enemy.state == "Return" then
+			enemy.state = "Chase"
+		end
 	end
 
 	local staggered = false
@@ -391,34 +455,78 @@ function EnemyService.takeDamage(enemy, damage: number, poiseDamage: number, sou
 	}
 end
 
+-- Оглушить моба извне (парирование его удара).
+function EnemyService.stagger(enemy)
+	if EnemyService.isAlive(enemy) then
+		stagger(enemy, enemy.config.StaggerDuration)
+	end
+end
+
 ---------------------------------------------------------------------------
--- AI
+-- Выбор цели
 ---------------------------------------------------------------------------
 
-local function targetRoot(player: Player?): BasePart?
-	if not player then
+-- Корень живого игрока, которого можно атаковать (не в безопасной зоне).
+local function validTargetRoot(player: Player?): BasePart?
+	if not player or not player.Parent then
 		return nil
 	end
 	local session = SessionService.get(player)
 	if not SessionService.isAlive(session) then
 		return nil
 	end
+	if Pvp.MobsIgnoreSafeZone and PvpService.isInSafeZone(player) then
+		return nil
+	end
 	return session.root
 end
 
-local function findTarget(enemy): Player?
+-- Приоритет: 1) больше всех нанёс урона за AggroMemory (и не убежал слишком далеко);
+-- 2) текущая цель, если всё ещё рядом; 3) ближайший игрок в AggroRange.
+local function selectTarget(enemy, t: number): Player?
+	local config = enemy.config
 	local origin = enemy.root.Position
-	local best, bestDistance = nil, enemy.config.AggroRange
-	for player, session in SessionService.getAll() do
-		if SessionService.isAlive(session) then
-			local d = (session.root.Position - origin).Magnitude
-			if d <= bestDistance then
-				best, bestDistance = player, d
+	local chaseLimit = math.max(config.AggroRange * 1.5, config.LeashRange)
+
+	local best, bestDamage, bestTime = nil, 0, 0
+	for player, entry in enemy.threat do
+		local root = validTargetRoot(player)
+		if t - entry.lastAt > config.AggroMemory or not root then
+			-- Забываем ушедших/умерших/давно не бивших (урон остаётся для награды — только в die).
+			if not player.Parent then
+				enemy.threat[player] = nil
+			end
+		elseif (root.Position - origin).Magnitude <= chaseLimit then
+			if entry.damage > bestDamage or (entry.damage == bestDamage and entry.lastAt > bestTime) then
+				best, bestDamage, bestTime = player, entry.damage, entry.lastAt
 			end
 		end
 	end
-	return best
+	if best then
+		return best
+	end
+
+	local currentRoot = validTargetRoot(enemy.target)
+	if currentRoot and (currentRoot.Position - origin).Magnitude <= config.AggroRange * 1.5 then
+		return enemy.target
+	end
+
+	local nearest, nearestDistance = nil, config.AggroRange
+	for player in SessionService.getAll() do
+		local root = validTargetRoot(player)
+		if root then
+			local d = (root.Position - origin).Magnitude
+			if d <= nearestDistance then
+				nearest, nearestDistance = player, d
+			end
+		end
+	end
+	return nearest
 end
+
+---------------------------------------------------------------------------
+-- Поведение
+---------------------------------------------------------------------------
 
 local function face(enemy, position: Vector3)
 	local root = enemy.root
@@ -428,10 +536,22 @@ local function face(enemy, position: Vector3)
 	end
 end
 
+local function moveTo(enemy, position: Vector3, t: number)
+	if t >= enemy.nextMoveAt then
+		enemy.nextMoveAt = t + MOVE_REPATH_INTERVAL
+		enemy.humanoid:MoveTo(position)
+	end
+end
+
+local function stop(enemy)
+	enemy.humanoid:MoveTo(enemy.root.Position)
+	enemy.nextMoveAt = 0
+end
+
 local function startTelegraph(enemy, targetPosition: Vector3)
 	enemy.state = "Telegraph"
 	enemy.stateUntil = now() + enemy.config.TelegraphTime
-	enemy.humanoid:MoveTo(enemy.root.Position)
+	stop(enemy)
 	face(enemy, targetPosition)
 	setHighlight(enemy, TELEGRAPH_COLOR)
 end
@@ -447,8 +567,9 @@ local function performAttack(enemy)
 	local forward = enemy.root.CFrame.LookVector
 	local parried = false
 
+	-- Мульти-хит: каждый игрок в конусе получает удар ровно один раз.
 	for player, session in SessionService.getAll() do
-		if SessionService.isAlive(session) and hitResolver then
+		if hitResolver and validTargetRoot(player) then
 			local inside = Hitbox.inCone(
 				origin,
 				forward,
@@ -473,11 +594,16 @@ local function performAttack(enemy)
 	end
 end
 
+local function startPatrolWait(enemy, t: number)
+	local config = enemy.config
+	enemy.state = "Idle"
+	enemy.stateUntil = t + config.PatrolWaitMin + math.random() * (config.PatrolWaitMax - config.PatrolWaitMin)
+end
+
 local function think(enemy, dt: number)
 	local config = enemy.config
 	local t = now()
 	local root = enemy.root
-	local humanoid = enemy.humanoid
 
 	-- Стойка восстанавливается со временем.
 	if enemy.state ~= "Staggered" and enemy.poise > 0 then
@@ -486,6 +612,7 @@ local function think(enemy, dt: number)
 
 	local state = enemy.state
 
+	-- Состояния с таймером: цель не пересматриваем, пока действие не закончится.
 	if state == "Staggered" then
 		if t >= enemy.staggeredUntil then
 			setHighlight(enemy, nil)
@@ -506,47 +633,74 @@ local function think(enemy, dt: number)
 
 	local distanceFromSpawn = (root.Position - enemy.spawnCFrame.Position).Magnitude
 
-	if state == "Return" then
-		humanoid:MoveTo(enemy.spawnCFrame.Position)
-		if distanceFromSpawn <= RETURN_ARRIVE_DISTANCE then
-			enemy.state = "Idle"
-			enemy.poise = 0
-			humanoid.Health = humanoid.MaxHealth
-		end
-		return
-	end
-
-	-- Idle / Chase: выбор и проверка цели.
-	local tRoot = targetRoot(enemy.target)
-	if tRoot and (tRoot.Position - root.Position).Magnitude > config.AggroRange * 1.5 then
-		tRoot = nil
-	end
-	if not tRoot then
-		enemy.target = findTarget(enemy)
-		tRoot = targetRoot(enemy.target)
-	end
-
-	if not config.Stationary and distanceFromSpawn > config.LeashRange then
+	-- Поводок: ушёл далеко от дома — бросаем всё и возвращаемся.
+	if state ~= "Return" and not config.Stationary and distanceFromSpawn > config.LeashRange then
 		enemy.target = nil
+		table.clear(enemy.threat)
 		enemy.state = "Return"
 		return
 	end
 
-	if not tRoot then
-		enemy.state = if config.Stationary or distanceFromSpawn <= RETURN_ARRIVE_DISTANCE then "Idle" else "Return"
+	if state == "Return" then
+		moveTo(enemy, enemy.spawnCFrame.Position, t)
+		if distanceFromSpawn <= RETURN_ARRIVE_DISTANCE then
+			enemy.poise = 0
+			enemy.humanoid.Health = enemy.humanoid.MaxHealth
+			startPatrolWait(enemy, t)
+		end
 		return
 	end
 
+	-- Пересмотр цели (агро-таблица → текущая → ближайший).
+	if t >= enemy.nextRetargetAt then
+		enemy.nextRetargetAt = t + config.RetargetInterval
+		enemy.target = selectTarget(enemy, t)
+	end
+	local targetRoot = validTargetRoot(enemy.target)
+
+	if not targetRoot then
+		enemy.target = nil
+		if state == "Chase" then
+			if config.Stationary or distanceFromSpawn <= RETURN_ARRIVE_DISTANCE then
+				startPatrolWait(enemy, t)
+			else
+				enemy.state = "Return"
+			end
+			return
+		end
+
+		-- Idle ↔ Patrol вокруг точки спавна.
+		if state == "Idle" and t >= enemy.stateUntil and config.PatrolRadius > 0 and not config.Stationary then
+			local angle = math.random() * math.pi * 2
+			local radius = config.PatrolRadius * (0.4 + math.random() * 0.6)
+			enemy.patrolPoint = enemy.spawnCFrame.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius
+			enemy.state = "Patrol"
+			enemy.stateUntil = t + PATROL_TIMEOUT
+			enemy.nextMoveAt = 0
+		elseif state == "Patrol" then
+			moveTo(enemy, enemy.patrolPoint, t)
+			local flat = Vector3.new(enemy.patrolPoint.X, root.Position.Y, enemy.patrolPoint.Z)
+			if (flat - root.Position).Magnitude <= PATROL_ARRIVE_DISTANCE or t >= enemy.stateUntil then
+				startPatrolWait(enemy, t)
+			end
+		end
+		return
+	end
+
+	-- Chase → Telegraph.
 	enemy.state = "Chase"
-	local distance = (tRoot.Position - root.Position).Magnitude
+	local targetPosition = targetRoot.Position
+	local distance = (targetPosition - root.Position).Magnitude
 
 	if distance <= config.AttackRange * 0.85 and t >= enemy.nextAttackAt then
-		startTelegraph(enemy, tRoot.Position)
+		startTelegraph(enemy, targetPosition)
 	elseif not config.Stationary and distance > config.AttackRange * 0.6 then
-		humanoid:MoveTo(tRoot.Position)
+		-- Каждый моб подходит к своей точке вокруг цели — группа окружает, а не слипается.
+		local slot = Vector3.new(math.cos(enemy.slotAngle), 0, math.sin(enemy.slotAngle)) * (config.AttackRange * 0.45)
+		moveTo(enemy, targetPosition + slot, t)
 	else
-		humanoid:MoveTo(root.Position)
-		face(enemy, tRoot.Position)
+		stop(enemy)
+		face(enemy, targetPosition)
 	end
 end
 
@@ -569,7 +723,11 @@ function EnemyService.init()
 		accumulator = 0
 		for _, enemy in table.clone(enemies) do
 			if enemy.state ~= "Dead" and enemy.model.Parent then
-				think(enemy, step)
+				-- Ошибка одного моба не должна останавливать AI остальных.
+				local ok, err = pcall(think, enemy, step)
+				if not ok then
+					warn(("[Башня] AI %s: %s"):format(enemy.model.Name, tostring(err)))
+				end
 			end
 			-- Состояние AI видно клиентам (замах телеграфа, оглушение в анимациях).
 			if enemy.model:GetAttribute(Remotes.CharacterAttributes.AIState) ~= enemy.state then

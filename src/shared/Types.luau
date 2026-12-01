@@ -44,6 +44,8 @@ export type CombatEvent = {
 	reason: string?,
 	duration: number?,
 	direction: Vector3?, -- рывок (DashPerformed)
+	enabled: boolean?, -- PvpChanged
+	pending: boolean?, -- PvpChanged: включение ждёт задержку
 }
 
 return {}

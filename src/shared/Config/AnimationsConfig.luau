@@ -12,7 +12,8 @@
 --
 -- Суставы: Root (весь корпус), Waist (верх торса; на R6 добавляется к Root),
 -- Neck, RShoulder, RElbow, RWrist, LShoulder, LElbow (локти/кисть только R15),
--- RHip, LHip, Grip (хват меча: pitch (+) поднимает остриё).
+-- RHip, LHip, RKnee, LKnee (колени только R15: pitch (−) сгибает колено),
+-- Grip (хват меча: pitch (+) поднимает остриё).
 -- Особый ключ RootOffset — сдвиг корпуса в стадах (Vector3), например для выпада.
 
 local V = Vector3.new
@@ -54,8 +55,8 @@ AnimationsConfig.Poses = {
 
 	-- Аниме-бег: корпус вперёд, рука с мечом отведена назад, клинок «стелется» за спиной.
 	Sprint = {
-		Root = V(-14, 0, 0),
-		Waist = V(-8, 0, 0),
+		Root = V(-16, 0, 0),
+		Waist = V(-10, 0, 0),
 		Neck = V(16, 0, 0),
 		RShoulder = V(-45, 0, 18),
 		RElbow = V(8, 0, 0),
@@ -66,6 +67,12 @@ AnimationsConfig.Poses = {
 
 	-- Защитная стойка: клинок по диагонали перед грудью, левая рука поддерживает.
 	Block = {
+		RootOffset = V(0, -0.35, 0), -- присед в стойке защиты
+		Root = V(-4, 0, 0),
+		RHip = V(18, 0, 0),
+		LHip = V(-6, 0, 0),
+		RKnee = V(-30, 0, 0),
+		LKnee = V(-22, 0, 0),
 		Waist = V(0, 12, 0),
 		Neck = V(0, -6, 0),
 		RShoulder = V(60, 40, 0),
@@ -274,6 +281,8 @@ AnimationsConfig.Clips = {
 					LElbow = V(10, 0, 0),
 					RHip = V(35, 0, 0),
 					LHip = V(-30, 0, 0),
+					RKnee = V(-35, 0, 0),
+					LKnee = V(-15, 0, 0),
 				},
 			},
 			{
@@ -290,6 +299,8 @@ AnimationsConfig.Clips = {
 					LElbow = V(10, 0, 0),
 					RHip = V(32, 0, 0),
 					LHip = V(-28, 0, 0),
+					RKnee = V(-32, 0, 0),
+					LKnee = V(-14, 0, 0),
 				},
 			},
 		},
@@ -358,7 +369,9 @@ AnimationsConfig.Clips = {
 					LShoulder = V(-30, 0, -20),
 					LElbow = V(20, 0, 0),
 					RHip = V(-10, 0, 0),
-					LHip = V(20, 0, 0),
+					LHip = V(28, 0, 0),
+					RKnee = V(-35, 0, 0),
+					LKnee = V(-20, 0, 0),
 				},
 			},
 			{
@@ -371,7 +384,9 @@ AnimationsConfig.Clips = {
 					LShoulder = V(-20, 0, -15),
 					LElbow = V(20, 0, 0),
 					RHip = V(-5, 0, 0),
-					LHip = V(10, 0, 0),
+					LHip = V(14, 0, 0),
+					RKnee = V(-20, 0, 0),
+					LKnee = V(-12, 0, 0),
 				},
 			},
 		},
@@ -406,6 +421,7 @@ AnimationsConfig.Override = {
 	RightArmInSprint = 0.9,
 	RightArmInBlock = 1,
 	ClipUpperBody = 1, -- во время удара/рывка верх тела целиком под процедуркой
+	ClipLegs = 0.7, -- ноги во время клипа: шаги частично остаются
 }
 
 ---------------------------------------------------------------------------

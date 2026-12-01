@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Game = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Game"))
+local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Economy"))
 
 local LOAD_ATTEMPTS = 3
 local SAVE_ATTEMPTS = 3
@@ -49,7 +50,7 @@ end
 local function defaults()
 	return {
 		Version = Game.ProfileVersion,
-		Gold = 0,
+		Gold = Economy.StartingMoney, -- стартовый баланс нового игрока
 		Floor = 1,
 		Inventory = {},
 	}

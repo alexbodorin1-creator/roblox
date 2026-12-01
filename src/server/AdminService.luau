@@ -11,6 +11,7 @@ local Admins = require(script.Parent.Admins)
 local PlayerData = require(script.Parent.PlayerData)
 local InventoryService = require(script.Parent.InventoryService)
 local StatsService = require(script.Parent.StatsService)
+local EconomyService = require(script.Parent.EconomyService)
 
 local AdminService = {}
 
@@ -150,7 +151,8 @@ handlers.giveMoney = function(player: Player, args)
 	end
 
 	amount = math.clamp(math.floor(amount), Admin.GoldMin, Admin.GoldMax)
-	profile.Gold += amount
+	-- Через EconomyService: обновится Money Bar в HUD.
+	EconomyService.add(player, amount, "admin")
 
 	return respond(player, ("Начислено %s Col"):format(tostring(amount)))
 end

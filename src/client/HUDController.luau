@@ -7,14 +7,21 @@
 --  * индикатор состояния (GUARD / SPRINT / PARRY! / DODGE / GUARD BREAK / STUNNED / NO STAMINA);
 --  * прицел в центре экрана при включённом Shift-Lock (LeftAlt);
 --  * панель цели: имя и HP моба, по которому вы попали (скрывается через 5 с);
---  * красная рамка по краям экрана при критическом HP.
+--  * красная рамка по краям экрана при критическом HP;
+--  * справа сверху: Money Bar (Col, «1,250», плавный счёт и всплывающая дельта)
+--    и переключатель PvP (клик или клавиша P; OFF / ARMING / ON / SAFE ZONE).
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 
-local Remotes = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Remotes"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local Economy = require(Shared:WaitForChild("Config"):WaitForChild("Economy"))
+local Pvp = require(Shared:WaitForChild("Config"):WaitForChild("Pvp"))
 local Kind = Remotes.CombatEventKind
 
 local HUDController = {}
@@ -33,6 +40,9 @@ local COLORS = {
 	parry = Color3.fromRGB(255, 225, 120),
 	dodge = Color3.fromRGB(120, 220, 255),
 	sprint = Color3.fromRGB(150, 235, 200),
+	money = Color3.fromRGB(255, 215, 110),
+	gain = Color3.fromRGB(130, 230, 120),
+	loss = Color3.fromRGB(235, 90, 90),
 	warn = Color3.fromRGB(255, 140, 60),
 }
 
@@ -47,6 +57,7 @@ local ui = {}
 local shownHp, trailHp, shownStamina = 1, 1, 1
 local flash = { text = "", color = COLORS.text, untilTime = 0 }
 local target = { model = nil, name = "", untilTime = 0, health = 0, maxHealth = 1 }
+local money = { shown = 0, target = 0, initialized = false }
 
 local function corner(parent: Instance, radius: number)
 	local c = Instance.new("UICorner")
@@ -206,6 +217,71 @@ local function build()
 	ring.Parent = crosshair
 	ui.crosshair = crosshair
 
+	-- Money Bar (правый верхний угол).
+	local moneyPanel = frame({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 64),
+		Size = UDim2.fromOffset(190, 40),
+		BackgroundColor3 = COLORS.panel,
+		BackgroundTransparency = 0.45,
+		Parent = gui,
+	})
+	corner(moneyPanel, 6)
+	frame({ -- акцент справа, зеркально панели игрока
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 3, 1, 0),
+		BackgroundColor3 = COLORS.money,
+		BackgroundTransparency = 0.2,
+		Parent = moneyPanel,
+	})
+	label({
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(0, 40, 1, 0),
+		TextSize = 12,
+		TextColor3 = COLORS.money,
+		Text = Economy.CurrencyName:upper(),
+		Parent = moneyPanel,
+	})
+	ui.money = label({
+		Position = UDim2.fromOffset(52, 0),
+		Size = UDim2.new(1, -66, 1, 0),
+		TextSize = 18,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Text = "0",
+		Parent = moneyPanel,
+	})
+	ui.moneyDelta = label({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 1, 2),
+		Size = UDim2.fromOffset(120, 16),
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextTransparency = 1,
+		Text = "",
+		Parent = moneyPanel,
+	})
+
+	-- Переключатель PvP под Money Bar.
+	local pvpButton = Instance.new("TextButton")
+	pvpButton.AnchorPoint = Vector2.new(1, 0)
+	pvpButton.Position = UDim2.new(1, -16, 0, 128)
+	pvpButton.Size = UDim2.fromOffset(190, 24)
+	pvpButton.BackgroundColor3 = COLORS.panel
+	pvpButton.BackgroundTransparency = 0.45
+	pvpButton.BorderSizePixel = 0
+	pvpButton.AutoButtonColor = true
+	pvpButton.Font = Enum.Font.GothamBold
+	pvpButton.TextSize = 12
+	pvpButton.TextColor3 = COLORS.text
+	pvpButton.Text = "PVP: OFF  [P]"
+	pvpButton.Parent = gui
+	corner(pvpButton, 6)
+	pvpButton.Activated:Connect(function()
+		CombatClient.requestPvpToggle()
+	end)
+	ui.pvp = pvpButton
+
 	gui.Parent = player:WaitForChild("PlayerGui")
 	ui.gui = gui
 end
@@ -225,6 +301,51 @@ local function showFlash(text: string, color: Color3, duration: number?)
 	flash.untilTime = os.clock() + (duration or FLASH_TIME)
 end
 
+-- 1250 → "1,250"
+local function formatNumber(n: number): string
+	local s = tostring(math.floor(n + 0.5))
+	local sign, digits = s:match("^(-?)(%d+)$")
+	if not digits then
+		return s
+	end
+	local formatted = digits:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if formatted:sub(1, 1) == "," then
+		formatted = formatted:sub(2)
+	end
+	return sign .. formatted
+end
+
+local function showMoneyDelta(delta: number)
+	if delta == 0 then
+		return
+	end
+	local l = ui.moneyDelta
+	if not l then
+		return -- HUD ещё строится
+	end
+	l.Text = (if delta > 0 then "+" else "−") .. formatNumber(math.abs(delta))
+	l.TextColor3 = if delta > 0 then COLORS.gain else COLORS.loss
+	l.TextTransparency = 0
+	l.Position = UDim2.new(1, -14, 1, 2)
+	TweenService:Create(l, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		TextTransparency = 1,
+		Position = UDim2.new(1, -14, 1, -4),
+	}):Play()
+end
+
+local function setMoneyTarget(balance: number)
+	money.target = balance
+	if not money.initialized then
+		money.shown = balance -- первое значение без «прокрутки» от нуля
+		money.initialized = true
+	end
+end
+
+local PVP_DENY_TEXT = {
+	InCombat = "PVP LOCKED: IN COMBAT",
+	Cooldown = "PVP: WAIT",
+}
+
 local function onEvent(event)
 	local kind = event.kind
 	if kind == Kind.Hit and event.target then
@@ -243,6 +364,16 @@ local function onEvent(event)
 		showFlash("BLOCKED  -" .. tostring(event.damage or 0), COLORS.guard, 0.5)
 	elseif kind == Kind.TargetStaggered then
 		showFlash("STAGGER", COLORS.parry)
+	elseif kind == Kind.AttackParried then
+		showFlash("PARRIED!", COLORS.warn, 1)
+	elseif kind == Kind.PvpChanged then
+		if event.reason then
+			showFlash(PVP_DENY_TEXT[event.reason] or "PVP DENIED", COLORS.warn, 1.2)
+		elseif event.enabled then
+			showFlash(("PVP ON IN %ds"):format(event.duration or 0), COLORS.enemy, 1.2)
+		else
+			showFlash("PVP OFF", COLORS.guard, 1)
+		end
 	elseif kind == "Denied" and event.reason == "NoStamina" then
 		showFlash("NO STAMINA", COLORS.staminaLow, 0.6)
 	end
@@ -310,6 +441,31 @@ local function render(dt: number)
 
 	ui.crosshair.Visible = CameraController ~= nil and CameraController.isShiftLock()
 
+	-- Money: плавная «прокрутка» к новому балансу.
+	local diff = money.target - money.shown
+	if math.abs(diff) < 0.5 then
+		money.shown = money.target
+	else
+		money.shown += diff * math.min(dt * 8, 1)
+	end
+	ui.money.Text = formatNumber(money.shown)
+
+	-- PvP.
+	local Attr = Pvp.Attributes
+	if player:GetAttribute(Attr.InSafeZone) then
+		ui.pvp.Text = "SAFE ZONE"
+		ui.pvp.TextColor3 = COLORS.green
+	elseif player:GetAttribute(Attr.Enabled) then
+		ui.pvp.Text = "PVP: ON  [P]"
+		ui.pvp.TextColor3 = COLORS.enemy
+	elseif player:GetAttribute(Attr.Pending) then
+		ui.pvp.Text = "PVP: ARMING…"
+		ui.pvp.TextColor3 = COLORS.warn
+	else
+		ui.pvp.Text = "PVP: OFF  [P]"
+		ui.pvp.TextColor3 = COLORS.text
+	end
+
 	-- Цель: HP живьём с Humanoid моба.
 	local model = target.model
 	local targetHumanoid = model and model.Parent and model:FindFirstChildOfClass("Humanoid")
@@ -334,6 +490,26 @@ end
 function HUDController.init(combatClient, cameraController)
 	CombatClient = combatClient
 	CameraController = cameraController
+
+	-- Баланс: атрибут Player.Money (источник правды) + MoneyChanged для всплывающей дельты.
+	local balance = player:GetAttribute(Economy.Attribute)
+	if type(balance) == "number" then
+		setMoneyTarget(balance)
+	end
+	player:GetAttributeChangedSignal(Economy.Attribute):Connect(function()
+		local value = player:GetAttribute(Economy.Attribute)
+		if type(value) == "number" then
+			setMoneyTarget(value)
+		end
+	end)
+	Remotes.get(Remotes.Names.MoneyChanged).OnClientEvent:Connect(function(newBalance, delta)
+		if type(newBalance) == "number" then
+			setMoneyTarget(newBalance)
+		end
+		if type(delta) == "number" then
+			showMoneyDelta(delta)
+		end
+	end)
 	build()
 	combatClient.subscribe(onEvent)
 	RunService.RenderStepped:Connect(render)

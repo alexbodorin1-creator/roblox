@@ -3,7 +3,8 @@
 -- Авторитетная боевая логика игроков.
 --  * Принимает намерения клиента (AttackRequest / DashRequest / BlockState),
 --    валидирует типы, состояние, кулдауны и стамину.
---  * Считает хитбокс удара на сервере (конус от позиции персонажа) и наносит урон мобам.
+--  * Считает мульти-хитбокс удара на сервере (конус от позиции персонажа): мобы,
+--    а при разрешённом PvP (PvpService.canDamage) — и другие игроки.
 --  * resolveIncomingHit — единая точка входящего урона по игроку:
 --    i-frames → парирование → блок/пробитие блока → чистый урон.
 
@@ -20,6 +21,7 @@ local SwordBuilder = require(Shared:WaitForChild("Util"):WaitForChild("SwordBuil
 
 local SessionService = require(script.Parent.SessionService)
 local EnemyService = require(script.Parent.EnemyService)
+local PvpService = require(script.Parent.PvpService)
 
 local Kind = Remotes.CombatEventKind
 
@@ -45,6 +47,109 @@ end
 -- Проверка готовности кулдауна с допуском на пинг.
 local function ready(at: number): boolean
 	return now() >= at - Combat.Network.CooldownGrace
+end
+
+---------------------------------------------------------------------------
+-- Мульти-хитбокс (общий для ЛКМ и будущих Sword Skills)
+---------------------------------------------------------------------------
+
+-- Конус от origin: собирает живых мобов и (если разрешено PvP) игроков,
+-- сортирует по дистанции и бьёт не больше maxTargets целей, каждую ровно один раз.
+-- opts = { origin, direction, range, angle, maxTargets, damage, poise, combo }
+-- Возвращает число поражённых целей.
+function CombatService.hitArea(player: Player, opts): number
+	local origin: Vector3 = opts.origin
+	local candidates = {}
+	local seen = {}
+
+	for _, enemy in EnemyService.getAll() do
+		if EnemyService.isAlive(enemy) and not seen[enemy.model] then
+			local pos = enemy.root.Position
+			if Hitbox.inCone(origin, opts.direction, pos, opts.range, opts.angle) then
+				seen[enemy.model] = true
+				table.insert(candidates, { enemy = enemy, model = enemy.model, distance = (pos - origin).Magnitude })
+			end
+		end
+	end
+
+	for other, otherSession in SessionService.getAll() do
+		if other ~= player and SessionService.isAlive(otherSession) and not seen[otherSession.character] then
+			local pos = otherSession.root.Position
+			if Hitbox.inCone(origin, opts.direction, pos, opts.range, opts.angle) and PvpService.canDamage(player, other) then
+				seen[otherSession.character] = true
+				table.insert(candidates, {
+					victim = other,
+					model = otherSession.character,
+					distance = (pos - origin).Magnitude,
+				})
+			end
+		end
+	end
+
+	table.sort(candidates, function(a, b)
+		return a.distance < b.distance
+	end)
+
+	local attackerSession = SessionService.get(player)
+	local hits = 0
+	for i = 1, math.min(#candidates, opts.maxTargets) do
+		local c = candidates[i]
+		if c.enemy then
+			local enemy = c.enemy
+			local result = EnemyService.takeDamage(enemy, opts.damage, opts.poise, player)
+			if result then
+				hits += 1
+				PvpService.markCombat(player)
+				send(player, {
+					kind = Kind.Hit,
+					target = enemy.model,
+					targetName = enemy.config.DisplayName,
+					combo = opts.combo,
+					damage = result.damage,
+					position = enemy.root.Position,
+					targetHealth = result.health,
+					targetMaxHealth = result.maxHealth,
+				})
+				if result.staggered then
+					send(player, { kind = Kind.TargetStaggered, target = enemy.model, duration = result.staggerDuration })
+				end
+				if result.died then
+					send(player, { kind = Kind.TargetDied, target = enemy.model })
+				end
+			end
+		else
+			-- PvP: та же цепочка, что и удар моба (i-frames → парирование → блок → урон).
+			local victim = c.victim
+			local victimSession = SessionService.get(victim)
+			local result, dealt = CombatService.resolveIncomingHit(victim, {
+				damage = opts.damage,
+				attacker = attackerSession and attackerSession.character,
+				origin = origin,
+				sourcePlayer = player,
+			})
+			if result ~= "Ignored" then
+				hits += 1
+				PvpService.markCombat(player)
+			end
+			if result == "Parried" and attackerSession then
+				SessionService.stun(attackerSession, Combat.Parry.AttackerStunDuration)
+				send(player, { kind = Kind.AttackParried, duration = Combat.Parry.AttackerStunDuration })
+			elseif result == "Hit" or result == "Blocked" or result == "GuardBroken" then
+				local humanoid = victimSession and victimSession.humanoid
+				send(player, {
+					kind = Kind.Hit,
+					target = c.model,
+					targetName = victim.DisplayName,
+					combo = opts.combo,
+					damage = dealt,
+					position = victimSession and victimSession.root.Position,
+					targetHealth = humanoid and humanoid.Health or 0,
+					targetMaxHealth = humanoid and humanoid.MaxHealth or 1,
+				})
+			end
+		end
+	end
+	return hits
 end
 
 ---------------------------------------------------------------------------
@@ -103,44 +208,16 @@ local function onAttackRequest(player: Player, aim: any)
 	-- VFX замаха для всех клиентов (свой клиент уже проиграл его локально и пропустит).
 	combatEvent:FireAllClients({ kind = Kind.Swing, character = session.character, combo = index })
 
-	-- Серверный хитбокс: конус перед персонажем.
-	local origin = root.Position
-	local range = weapon.Range + Combat.Network.RangeTolerance
-	local candidates = {}
-	for _, enemy in EnemyService.getAll() do
-		if EnemyService.isAlive(enemy) then
-			local pos = enemy.root.Position
-			if Hitbox.inCone(origin, direction, pos, range, weapon.HitAngle) then
-				table.insert(candidates, { enemy = enemy, distance = (pos - origin).Magnitude })
-			end
-		end
-	end
-	table.sort(candidates, function(a, b)
-		return a.distance < b.distance
-	end)
-
-	for i = 1, math.min(#candidates, weapon.MaxTargets) do
-		local enemy = candidates[i].enemy
-		local result = EnemyService.takeDamage(enemy, hit.Damage, hit.Poise, player)
-		if result then
-			send(player, {
-				kind = Kind.Hit,
-				target = enemy.model,
-				targetName = enemy.config.DisplayName,
-				combo = index,
-				damage = result.damage,
-				position = enemy.root.Position,
-				targetHealth = result.health,
-				targetMaxHealth = result.maxHealth,
-			})
-			if result.staggered then
-				send(player, { kind = Kind.TargetStaggered, target = enemy.model, duration = result.staggerDuration })
-			end
-			if result.died then
-				send(player, { kind = Kind.TargetDied, target = enemy.model })
-			end
-		end
-	end
+	CombatService.hitArea(player, {
+		origin = root.Position,
+		direction = direction,
+		range = weapon.Range + Combat.Network.RangeTolerance,
+		angle = weapon.HitAngle,
+		maxTargets = weapon.MaxTargets,
+		damage = hit.Damage,
+		poise = hit.Poise,
+		combo = index,
+	})
 end
 
 ---------------------------------------------------------------------------
@@ -234,19 +311,22 @@ end
 -- Входящий урон по игроку
 ---------------------------------------------------------------------------
 
--- info = { damage: number, attacker: Model?, origin: Vector3? }
--- Возвращает "Ignored" | "Dodged" | "Parried" | "Blocked" | "GuardBroken" | "Hit".
-function CombatService.resolveIncomingHit(player: Player, info): string
+-- info = { damage: number, attacker: Model?, origin: Vector3?, sourcePlayer: Player? }
+-- Возвращает (результат, фактический урон), результат:
+-- "Ignored" | "Dodged" | "Parried" | "Blocked" | "GuardBroken" | "Hit".
+function CombatService.resolveIncomingHit(player: Player, info): (string, number)
 	local session = SessionService.get(player)
 	if not SessionService.isAlive(session) then
-		return "Ignored"
+		return "Ignored", 0
 	end
 
 	local damage = info.damage
+	-- Любая попытка удара (от моба или игрока) блокирует переключение PvP на время боя.
+	PvpService.markCombat(player)
 
 	if SessionService.isInvulnerable(session) then
 		send(player, { kind = Kind.Dodged, position = session.root.Position })
-		return "Dodged"
+		return "Dodged", 0
 	end
 
 	-- Блок работает только против ударов спереди.
@@ -272,14 +352,14 @@ function CombatService.resolveIncomingHit(player: Player, info): string
 				character = session.character,
 				position = session.root.Position,
 			})
-			return "Parried"
+			return "Parried", 0
 		end
 
 		local cost = Combat.Block.StaminaPerHit + damage * Combat.Block.StaminaPerDamage
 		if SessionService.drainStamina(session, cost) then
 			local dealt = SessionService.applyDamage(session, damage * (1 - Combat.Block.DamageReduction))
 			send(player, { kind = Kind.Blocked, damage = dealt, position = session.root.Position })
-			return "Blocked"
+			return "Blocked", dealt
 		end
 
 		SessionService.stun(session, Combat.GuardBreak.StunDuration)
@@ -290,12 +370,12 @@ function CombatService.resolveIncomingHit(player: Player, info): string
 			duration = Combat.GuardBreak.StunDuration,
 			position = session.root.Position,
 		})
-		return "GuardBroken"
+		return "GuardBroken", dealt
 	end
 
 	local dealt = SessionService.applyDamage(session, damage)
 	send(player, { kind = Kind.Damaged, damage = dealt, position = session.root.Position })
-	return "Hit"
+	return "Hit", dealt
 end
 
 ---------------------------------------------------------------------------

@@ -11,6 +11,8 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local PlayerService = require(script.PlayerService)
 local CharacterService = require(script.CharacterService)
 local SessionService = require(script.SessionService)
+local PvpService = require(script.PvpService)
+local EconomyService = require(script.EconomyService)
 local EnemyService = require(script.EnemyService)
 local CombatService = require(script.CombatService)
 
@@ -33,7 +35,9 @@ end
 PlayerService.init()
 CharacterService.init()
 SessionService.init()
+PvpService.init()
+EconomyService.init()
 EnemyService.init()
 CombatService.init()
 
-print("[Башня] серверные системы запущены (игрок, бой, мобы)")
+print("[Башня] серверные системы запущены (игрок, бой, PvP, экономика, мобы)")

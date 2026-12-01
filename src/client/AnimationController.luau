@@ -3,19 +3,23 @@
 -- Процедурные анимации персонажей и меча (R15 и R6), без внешних Animation-ассетов.
 --
 -- Как это работает:
---  * У каждого персонажа (свой, чужие игроки, мобы) находятся Motor6D суставы
---    (Root, Waist, Neck, плечи, локти, кисть, бёдра) и сварка меча SwordGrip.
---  * Каждый кадр в RunService.Stepped — то есть ПОСЛЕ того, как Animator записал
---    Transform штатных анимаций ходьбы — считается поза:
+--  * У каждого персонажа (свой, чужие игроки, мобы) находятся суставы тела:
+--    Motor6D (классический риг) ИЛИ AnimationConstraint (R15 после Avatar Joint Upgrade —
+--    из-за него раньше двигался только меч). Плюс сварка меча SwordGrip.
+--  * Каждый кадр в RunService.PreSimulation — ПОСЛЕ того, как Animator (Animate-скрипт)
+--    записал Transform штатных анимаций — считается поза:
 --      база (Stance / Sprint / Block / Stagger / Telegraph, веса на пружинах)
 --      + дыхание + одноразовый клип (Slash1-3 / ParryFlash / Dash) с easing-кадрами.
---  * Поза пишется в Motor6D.C0 как поворот вокруг точки сустава в пространстве
---    родительской детали (одинаково для R15 и R6). Штатная анимация остаётся поверх
---    (Transform), а на суставах, которыми управляет процедурка, приглушается.
---  * C0 на клиенте не реплицируется, поэтому каждый клиент анимирует всех сам:
---    длительные состояния берутся из атрибутов персонажа (Blocking/Sprinting/Stunned,
---    у мобов AIState), разовые действия — из событий CombatEvent (Swing/DashPerformed/
---    ParryPerformed). Свой персонаж анимируется по локальному предсказанию без задержки.
+--  * Поза пишется в Transform сустава поверх результата Animator: поворот задан вокруг
+--    точки сустава в пространстве родительской детали, поэтому одни и те же числа
+--    работают на R15 и R6. Animate перезапишет Transform в следующем кадре, а мы снова
+--    наложим позу после него — конфликтов нет. Если Animator сустав не трогал,
+--    используется его последнее значение (поза не накапливается).
+--  * На суставах, которыми ведёт процедурка, штатная анимация приглушается (Override).
+--  * Transform на клиенте не реплицируется, поэтому каждый клиент анимирует всех сам:
+--    длительные состояния — из атрибутов персонажа (Blocking/Sprinting/Stunned,
+--    у мобов AIState), разовые действия — из CombatEvent (Swing/DashPerformed/
+--    ParryPerformed). Свой персонаж — по локальному предсказанию без задержки.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -37,12 +41,11 @@ local Attr = Remotes.CharacterAttributes
 local player = Players.LocalPlayer
 
 local JOINT_REFRESH_INTERVAL = 0.5
-local BASE_C0_ATTRIBUTE = "ProcBaseC0"
 local ZERO = Vector3.zero
 
 local RIGHT_ARM = { RShoulder = true, RElbow = true, RWrist = true }
 local UPPER_BODY = { Waist = true, Neck = true, LShoulder = true, LElbow = true }
-local LEGS = { RHip = true, LHip = true }
+local LEGS = { RHip = true, LHip = true, RKnee = true, LKnee = true }
 local BASE_STATES = { "Stance", "Sprint", "Block", "Stagger", "Telegraph" }
 
 local AnimationController = {}
@@ -96,54 +99,116 @@ end
 -- Поиск суставов
 ---------------------------------------------------------------------------
 
-local function motor(model: Model, partName: string, jointName: string)
-	local part = model:FindFirstChild(partName)
-	local m = part and part:FindFirstChild(jointName)
-	if m and m:IsA("Motor6D") then
-		-- Исходный C0 запоминаем атрибутом (локальным), чтобы повторная регистрация
-		-- не приняла уже изменённый C0 за базовый.
-		local base = m:GetAttribute(BASE_C0_ATTRIBUTE)
-		if typeof(base) ~= "CFrame" then
-			base = m.C0
-			m:SetAttribute(BASE_C0_ATTRIBUTE, base)
-		end
-		return { motor = m, base = base }
+-- Имя сустава в риге → ключ позы. Одинаково для Motor6D и AnimationConstraint.
+local JOINT_NAMES = {
+	Root = "Root", -- R15: LowerTorso
+	RootJoint = "Root", -- R6: HumanoidRootPart → Torso
+	Waist = "Waist",
+	Neck = "Neck",
+	RightShoulder = "RShoulder",
+	["Right Shoulder"] = "RShoulder",
+	RightElbow = "RElbow",
+	RightWrist = "RWrist",
+	LeftShoulder = "LShoulder",
+	["Left Shoulder"] = "LShoulder",
+	LeftElbow = "LElbow",
+	RightHip = "RHip",
+	["Right Hip"] = "RHip",
+	LeftHip = "LHip",
+	["Left Hip"] = "LHip",
+	RightKnee = "RKnee",
+	LeftKnee = "LKnee",
+}
+
+-- Кадр сустава в пространстве родительской детали (аналог C0).
+local function jointFrame(inst: Instance): CFrame?
+	if inst:IsA("Motor6D") then
+		return if inst.Part0 and inst.Part1 then inst.C0 else nil
+	elseif inst:IsA("AnimationConstraint") then
+		local a0 = inst.Attachment0
+		return a0 and a0.CFrame
 	end
 	return nil
 end
 
+local function isUsable(inst: Instance): boolean
+	return (inst:IsA("Motor6D") or inst:IsA("AnimationConstraint")) and (inst :: any).Enabled ~= false
+end
+
 local function findJoints(model: Model)
-	local j = {}
-	local isR15 = model:FindFirstChild("UpperTorso") ~= nil
-	if isR15 then
-		j.Root = motor(model, "LowerTorso", "Root")
-		j.Waist = motor(model, "UpperTorso", "Waist")
-		j.Neck = motor(model, "Head", "Neck")
-		j.RShoulder = motor(model, "RightUpperArm", "RightShoulder")
-		j.RElbow = motor(model, "RightLowerArm", "RightElbow")
-		j.RWrist = motor(model, "RightHand", "RightWrist")
-		j.LShoulder = motor(model, "LeftUpperArm", "LeftShoulder")
-		j.LElbow = motor(model, "LeftLowerArm", "LeftElbow")
-		j.RHip = motor(model, "RightUpperLeg", "RightHip")
-		j.LHip = motor(model, "LeftUpperLeg", "LeftHip")
-	else
-		j.Root = motor(model, "HumanoidRootPart", "RootJoint")
-		j.Neck = motor(model, "Torso", "Neck")
-		j.RShoulder = motor(model, "Torso", "Right Shoulder")
-		j.LShoulder = motor(model, "Torso", "Left Shoulder")
-		j.RHip = motor(model, "Torso", "Right Hip")
-		j.LHip = motor(model, "Torso", "Left Hip")
+	local joints = {}
+	local sword = model:FindFirstChild(SwordBuilder.SwordName)
+	for _, inst in model:GetDescendants() do
+		local key = JOINT_NAMES[inst.Name]
+		if key and isUsable(inst) and not (sword and inst:IsDescendantOf(sword)) then
+			local frame = jointFrame(inst)
+			local existing = joints[key]
+			-- Если есть оба типа, AnimationConstraint главнее (Motor6D тогда — пустышка).
+			if frame and (not existing or inst:IsA("AnimationConstraint")) then
+				joints[key] = {
+					inst = inst,
+					kind = inst.ClassName,
+					frame = frame,
+					lastWritten = nil,
+					lastAnim = CFrame.identity,
+				}
+			end
+		end
 	end
-	return j, isR15
+	return joints, model:FindFirstChild("UpperTorso") ~= nil
+end
+
+local function countJoints(joints): (number, string)
+	local n, kind = 0, "—"
+	for _, joint in joints do
+		n += 1
+		kind = joint.kind
+	end
+	return n, kind
 end
 
 local function jointsValid(rig): boolean
 	for _, joint in rig.joints do
-		if not joint.motor.Parent or not joint.motor:IsDescendantOf(rig.model) then
+		if not joint.inst.Parent or not joint.inst:IsDescendantOf(rig.model) then
 			return false
 		end
 	end
-	return rig.joints.RShoulder ~= nil
+	return rig.joints.RShoulder ~= nil and rig.joints.Root ~= nil
+end
+
+local function nearlyEqual(a: CFrame, b: CFrame): boolean
+	return (a.Position - b.Position).Magnitude < 1e-3
+		and a.LookVector:Dot(b.LookVector) > 0.99999
+		and a.UpVector:Dot(b.UpVector) > 0.99999
+end
+
+-- Наложить поворот rotDeg (в пространстве родителя) и сдвиг offset поверх анимации Animator.
+-- Transform' = T(rot⁻¹·offset) · (rot⁻¹ · R · rot) · animTransform, где rot — поворот кадра сустава.
+local function applyJoint(joint, rotDeg: Vector3, offset: Vector3, suppress: number)
+	if joint.broken then
+		return
+	end
+	local inst = joint.inst
+	local current = inst.Transform
+	-- Animator не трогал сустав в этом кадре → в Transform лежит наша прошлая запись.
+	local anim = if joint.lastWritten and nearlyEqual(current, joint.lastWritten) then joint.lastAnim else current
+	joint.lastAnim = anim
+
+	if suppress > 0.001 then
+		anim = anim:Lerp(CFrame.identity, math.clamp(suppress, 0, 1))
+	end
+
+	local rot = joint.frame.Rotation
+	local result = CFrame.new(rot:VectorToObjectSpace(offset)) * rot:Inverse() * euler(rotDeg) * rot * anim
+	local ok = pcall(function()
+		inst.Transform = result
+	end)
+	if ok then
+		joint.lastWritten = result
+	else
+		joint.broken = true
+		warn(("[Анимации] не удалось записать Transform сустава %s (%s)"):format(inst.Name, inst.ClassName))
+	end
 end
 
 -- Сварка меча (может появиться позже персонажа или пересоздаться).
@@ -224,6 +289,10 @@ local function register(model: Model, owner: Player?, isEnemy: boolean)
 	end
 
 	local joints, isR15 = findJoints(model)
+	if owner == player then
+		local n, kind = countJoints(joints)
+		print(("[Анимации] свой персонаж: %s, суставов %d (%s)"):format(if isR15 then "R15" else "R6", n, kind))
+	end
 	local rig = {
 		model = model,
 		owner = owner,
@@ -477,10 +546,8 @@ local function updateRig(rig, dt: number, now: number)
 
 	local override = Anim.Override
 	for name, joint in joints do
-		local m = joint.motor
 		local rot = pose[name] or ZERO
 		local offset = if name == "Root" then (pose.RootOffset or ZERO) else ZERO
-		m.C0 = CFrame.new(joint.base.Position + offset) * euler(rot) * joint.base.Rotation
 
 		-- Приглушаем штатную анимацию там, где ведёт процедурка.
 		local suppress = 0
@@ -498,11 +565,10 @@ local function updateRig(rig, dt: number, now: number)
 				if inClip then clipW * override.ClipUpperBody else 0
 			)
 		elseif LEGS[name] and inClip then
-			suppress = clipW * 0.7
+			suppress = clipW * override.ClipLegs
 		end
-		if suppress > 0.001 then
-			m.Transform = m.Transform:Lerp(CFrame.identity, math.clamp(suppress, 0, 1))
-		end
+
+		applyJoint(joint, rot, offset, suppress)
 	end
 
 	if grip then
@@ -510,7 +576,7 @@ local function updateRig(rig, dt: number, now: number)
 	end
 end
 
-local function onStepped(_, dt: number)
+local function onPreSimulation(dt: number)
 	local now = os.clock()
 	dt = math.min(dt, 0.1)
 	for model, rig in rigs do
@@ -573,7 +639,8 @@ function AnimationController.init(combatClient)
 		end
 	end
 
-	RunService.Stepped:Connect(onStepped)
+	-- PreSimulation идёт после шага анимаций: Animate уже записал Transform.
+	RunService.PreSimulation:Connect(onPreSimulation)
 end
 
 return AnimationController

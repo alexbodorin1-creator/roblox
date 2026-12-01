@@ -1,14 +1,19 @@
 --!strict
 
--- Каталог врагов. Пока один тренировочный манекен для соло-теста боёвки.
+-- Каталог врагов и точки автоспавна для тестовой арены.
 
 export type Enemy = {
 	Id: string,
 	DisplayName: string,
 	MaxHealth: number,
 	WalkSpeed: number,
-	AggroRange: number, -- радиус обнаружения игрока
-	LeashRange: number, -- дальше этого от точки спавна моб возвращается
+	AggroRange: number, -- радиус, в котором моб замечает ближайшего игрока
+	LeashRange: number, -- дальше этого от точки спавна моб бросает погоню и возвращается
+	AggroMemory: number, -- сколько секунд моб помнит игрока, который его ударил
+	RetargetInterval: number, -- как часто пересматривает цель
+	PatrolRadius: number, -- 0 = не патрулирует
+	PatrolWaitMin: number,
+	PatrolWaitMax: number,
 	AttackDamage: number,
 	AttackRange: number,
 	AttackAngle: number, -- полный угол конуса удара, градусы
@@ -20,6 +25,7 @@ export type Enemy = {
 	StaggerDuration: number,
 	StaggerDamageMultiplier: number, -- бонус к урону по оглушённому
 	RespawnTime: number,
+	MoneyReward: number, -- Col каждому, кто нанёс урон
 	Stationary: boolean, -- true = стоит на месте, только поворачивается
 	BodyColor: Color3,
 }
@@ -36,6 +42,11 @@ local list: { [string]: Enemy } = {
 		WalkSpeed = 9,
 		AggroRange = 30,
 		LeashRange = 40,
+		AggroMemory = 8,
+		RetargetInterval = 0.5,
+		PatrolRadius = 0,
+		PatrolWaitMin = 2,
+		PatrolWaitMax = 4,
 		AttackDamage = 20,
 		AttackRange = 7,
 		AttackAngle = 120,
@@ -47,16 +58,48 @@ local list: { [string]: Enemy } = {
 		StaggerDuration = 2.0,
 		StaggerDamageMultiplier = 1.5,
 		RespawnTime = 5,
+		MoneyReward = 40,
 		Stationary = false,
 		BodyColor = Color3.fromRGB(120, 70, 60),
+	},
+
+	-- Быстрый слабый моб для групповых стычек: патрулирует и нападает стаей.
+	KoboldScout = {
+		Id = "KoboldScout",
+		DisplayName = "Kobold Scout",
+		MaxHealth = 160,
+		WalkSpeed = 13,
+		AggroRange = 26,
+		LeashRange = 45,
+		AggroMemory = 8,
+		RetargetInterval = 0.5,
+		PatrolRadius = 12,
+		PatrolWaitMin = 1.5,
+		PatrolWaitMax = 3.5,
+		AttackDamage = 12,
+		AttackRange = 6,
+		AttackAngle = 110,
+		AttackCooldown = 2.2,
+		TelegraphTime = 0.6,
+		RecoverTime = 0.5,
+		MaxPoise = 35,
+		PoiseRegenPerSecond = 10,
+		StaggerDuration = 1.6,
+		StaggerDamageMultiplier = 1.5,
+		RespawnTime = 8,
+		MoneyReward = 25,
+		Stationary = false,
+		BodyColor = Color3.fromRGB(85, 120, 70),
 	},
 }
 Enemies.List = list
 
--- Где спавнить манекен, если в Workspace нет модели с именем Id.
--- Смещение считается от SpawnLocation (или от начала координат).
+-- Автоспавн при старте сервера. Offset — от SpawnLocation (или от начала координат).
+-- Если в Workspace уже лежит модель с именем Name (или Id) и Humanoid — используется она.
 Enemies.AutoSpawn = {
-	{ Id = "TrainingDummy", Offset = Vector3.new(0, 0, -20) },
+	{ Id = "TrainingDummy", Name = "TrainingDummy", Offset = Vector3.new(0, 0, -20) },
+	{ Id = "KoboldScout", Name = "KoboldScout_1", Offset = Vector3.new(-14, 0, -30) },
+	{ Id = "KoboldScout", Name = "KoboldScout_2", Offset = Vector3.new(14, 0, -30) },
 }
 
 function Enemies.get(id: string): Enemy?

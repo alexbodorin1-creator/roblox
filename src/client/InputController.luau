@@ -16,6 +16,7 @@ local ACTION_BLOCK = "Combat_Block"
 local ACTION_DASH = "Combat_Dash"
 local ACTION_SPRINT = "Combat_Sprint"
 local ACTION_SHIFTLOCK = "Camera_ShiftLock"
+local ACTION_PVP = "Combat_PvpToggle"
 
 local function isMouse(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.MouseButton1
@@ -65,6 +66,13 @@ local function onShiftLock(_, state: Enum.UserInputState)
 	return Enum.ContextActionResult.Sink
 end
 
+local function onPvp(_, state: Enum.UserInputState)
+	if state == Enum.UserInputState.Begin then
+		CombatClient.requestPvpToggle()
+	end
+	return Enum.ContextActionResult.Sink
+end
+
 function InputController.init(combatClient, cameraController)
 	CombatClient = combatClient
 	CameraController = cameraController
@@ -87,6 +95,8 @@ function InputController.init(combatClient, cameraController)
 	ContextActionService:BindAction(ACTION_SPRINT, onSprint, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
 	-- Shift-Lock только для мыши: на тач-экранах и геймпаде он не нужен.
 	ContextActionService:BindAction(ACTION_SHIFTLOCK, onShiftLock, false, Enum.KeyCode.LeftAlt)
+	-- PvP на тач-экранах переключается кнопкой в HUD.
+	ContextActionService:BindAction(ACTION_PVP, onPvp, false, Enum.KeyCode.P)
 
 	-- Тач-кнопки рядом со стандартной кнопкой прыжка.
 	ContextActionService:SetTitle(ACTION_ATTACK, "ATK")

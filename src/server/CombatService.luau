@@ -6,7 +6,7 @@
 --  * Считает мульти-хитбокс удара на сервере (конус от позиции персонажа): мобы,
 --    а при разрешённом PvP (PvpService.canDamage) — и другие игроки.
 --  * resolveIncomingHit — единая точка входящего урона по игроку:
---    i-frames → парирование → блок/пробитие блока → чистый урон.
+--    i-frames → perfect block (0 урона, ответ 20% оружия) → блок/пробитие блока → чистый урон.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,6 +42,16 @@ end
 -- Оружие игрока. Пока у всех базовый меч; позже — из экипировки профиля.
 local function getWeapon(_player: Player)
 	return Weapons.get(Weapons.DefaultId)
+end
+
+-- Ответный урон perfect block: доля от базового удара текущего оружия блокирующего.
+local function perfectBlockReflect(player: Player): number
+	local basic = getWeapon(player).Combo[1]
+	if not basic then
+		return 0
+	end
+
+	return math.max(math.floor(basic.Damage * Combat.Parry.ReflectShare + 0.5), 1)
 end
 
 -- Проверка готовности кулдауна с допуском на пинг.
@@ -122,7 +132,7 @@ function CombatService.hitArea(player: Player, opts): number
 			-- PvP: та же цепочка, что и удар моба (i-frames → парирование → блок → урон).
 			local victim = c.victim
 			local victimSession = SessionService.get(victim)
-			local result, dealt = CombatService.resolveIncomingHit(victim, {
+			local result, dealt, reflected = CombatService.resolveIncomingHit(victim, {
 				damage = opts.damage,
 				attacker = attackerSession and attackerSession.character,
 				origin = origin,
@@ -134,6 +144,10 @@ function CombatService.hitArea(player: Player, opts): number
 			end
 			if result == "Parried" and attackerSession then
 				SessionService.stun(attackerSession, Combat.Parry.AttackerStunDuration)
+				if reflected > 0 then
+					local counter = SessionService.applyDamage(attackerSession, reflected)
+					send(player, { kind = Kind.Damaged, damage = counter, position = attackerSession.root.Position })
+				end
 				send(player, { kind = Kind.AttackParried, duration = Combat.Parry.AttackerStunDuration })
 			elseif result == "Hit" or result == "Blocked" or result == "GuardBroken" then
 				local humanoid = victimSession and victimSession.humanoid
@@ -313,12 +327,12 @@ end
 ---------------------------------------------------------------------------
 
 -- info = { damage: number, attacker: Model?, origin: Vector3?, sourcePlayer: Player? }
--- Возвращает (результат, фактический урон), результат:
+-- Возвращает (результат, фактический урон, ответный урон perfect block), результат:
 -- "Ignored" | "Dodged" | "Parried" | "Blocked" | "GuardBroken" | "Hit".
-function CombatService.resolveIncomingHit(player: Player, info): (string, number)
+function CombatService.resolveIncomingHit(player: Player, info): (string, number, number)
 	local session = SessionService.get(player)
 	if not SessionService.isAlive(session) then
-		return "Ignored", 0
+		return "Ignored", 0, 0
 	end
 
 	local damage = info.damage
@@ -327,7 +341,7 @@ function CombatService.resolveIncomingHit(player: Player, info): (string, number
 
 	if SessionService.isInvulnerable(session) then
 		send(player, { kind = Kind.Dodged, position = session.root.Position })
-		return "Dodged", 0
+		return "Dodged", 0, 0
 	end
 
 	-- Блок работает только против ударов спереди.
@@ -353,14 +367,14 @@ function CombatService.resolveIncomingHit(player: Player, info): (string, number
 				character = session.character,
 				position = session.root.Position,
 			})
-			return "Parried", 0
+			return "Parried", 0, perfectBlockReflect(player)
 		end
 
 		local cost = Combat.Block.StaminaPerHit + damage * Combat.Block.StaminaPerDamage
 		if SessionService.drainStamina(session, cost) then
 			local dealt = SessionService.applyDamage(session, damage * (1 - Combat.Block.DamageReduction))
 			send(player, { kind = Kind.Blocked, damage = dealt, position = session.root.Position })
-			return "Blocked", dealt
+			return "Blocked", dealt, 0
 		end
 
 		SessionService.stun(session, Combat.GuardBreak.StunDuration)
@@ -371,12 +385,12 @@ function CombatService.resolveIncomingHit(player: Player, info): (string, number
 			duration = Combat.GuardBreak.StunDuration,
 			position = session.root.Position,
 		})
-		return "GuardBroken", dealt
+		return "GuardBroken", dealt, 0
 	end
 
 	local dealt = SessionService.applyDamage(session, damage)
 	send(player, { kind = Kind.Damaged, damage = dealt, position = session.root.Position })
-	return "Hit", dealt
+	return "Hit", dealt, 0
 end
 
 ---------------------------------------------------------------------------

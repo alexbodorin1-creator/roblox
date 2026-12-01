@@ -4,7 +4,7 @@
 --  * имя игрока, полоска HP (зелёный > 50% / жёлтый 20–50% / красный < 20%)
 --    с «отстающим» белым следом урона и числом HP;
 --  * тонкая полоска Stamina;
---  * индикатор состояния (GUARD / SPRINT / PARRY! / DODGE / GUARD BREAK / STUNNED / NO STAMINA);
+--  * индикатор состояния (GUARD / SPRINT / PERFECT! / DODGE / GUARD BREAK / STUNNED / NO STAMINA);
 --  * прицел в центре экрана при включённом Shift-Lock (LeftAlt);
 --  * панель цели: имя и HP моба, по которому вы попали (скрывается через 5 с);
 --  * красная рамка по краям экрана при критическом HP;
@@ -449,7 +449,7 @@ local function onEvent(event)
 			applyContributors(event.contributors)
 		end
 	elseif kind == Kind.Parried then
-		showFlash("PARRY!", COLORS.parry, 1)
+		showFlash("PERFECT!", COLORS.parry, 1)
 	elseif kind == Kind.Dodged then
 		showFlash("DODGE", COLORS.dodge)
 	elseif kind == Kind.GuardBroken then

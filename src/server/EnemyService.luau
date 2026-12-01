@@ -644,19 +644,29 @@ local function performAttack(enemy)
 				config.AttackAngle
 			)
 			if inside then
-				local result = hitResolver(player, { damage = config.AttackDamage, attacker = enemy.model, origin = origin })
+				local result, _, reflected = hitResolver(player, {
+					damage = config.AttackDamage,
+					attacker = enemy.model,
+					origin = origin,
+				})
 				if result == "Parried" then
 					parried = true
+					if reflected and reflected > 0 then
+						-- Perfect block: блокирующий возвращает врагу долю урона своего оружия.
+						EnemyService.takeDamage(enemy, reflected, 0, player)
+					end
 				end
 			end
 		end
 	end
 
-	if parried then
-		stagger(enemy, config.StaggerDuration)
-	else
-		enemy.state = "Recover"
-		enemy.stateUntil = now() + config.RecoverTime
+	if EnemyService.isAlive(enemy) then
+		if parried then
+			stagger(enemy, config.StaggerDuration)
+		else
+			enemy.state = "Recover"
+			enemy.stateUntil = now() + config.RecoverTime
+		end
 	end
 end
 

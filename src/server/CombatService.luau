@@ -450,6 +450,13 @@ end
 function CombatService.init()
 	combatEvent = Remotes.get(Remotes.Names.CombatEvent)
 
+	-- 3D-модели мечей (Look.ModelAssetId) грузим заранее, чтобы экипировка не ждала сеть.
+	local looks = {}
+	for _, weapon in Weapons.List do
+		table.insert(looks, weapon.Look)
+	end
+	SwordBuilder.preload(looks)
+
 	Remotes.get(Remotes.Names.AttackRequest).OnServerEvent:Connect(onAttackRequest)
 	Remotes.get(Remotes.Names.DashRequest).OnServerEvent:Connect(onDashRequest)
 	Remotes.get(Remotes.Names.BlockState).OnServerEvent:Connect(onBlockState)

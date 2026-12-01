@@ -15,6 +15,10 @@ export type SwordLook = {
 	BladeColor: Color3,
 	GuardColor: Color3,
 	BladeMaterial: Enum.Material?,
+	-- 3D-модель из Blender (Model-ассет с MeshPart Blade/Guard/Grip/Pommel, см. blender_scripts/).
+	-- Без неё меч собирается из Part. Точка хвата — центр Grip.
+	ModelAssetId: number?,
+	GripColor: Color3?, -- цвет обмотки рукояти (по умолчанию тёмная кожа)
 }
 
 export type Weapon = {
@@ -75,7 +79,12 @@ local list: { [string]: Weapon } = {
 		},
 		TrailColor = Color3.fromRGB(200, 236, 255),
 		FinisherTrailColor = Color3.fromRGB(255, 190, 90),
-		Look = { BladeColor = Color3.fromRGB(222, 228, 236), GuardColor = Color3.fromRGB(96, 98, 110) },
+		Look = {
+			BladeColor = Color3.fromRGB(222, 228, 236),
+			GuardColor = Color3.fromRGB(96, 98, 110),
+			GripColor = Color3.fromRGB(46, 34, 28),
+			ModelAssetId = 0, -- assets/models/sword_steel/sword_steel.fbx
+		},
 	},
 	DawnBlade = {
 		Id = "DawnBlade",

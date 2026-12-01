@@ -6,6 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Game = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Game"))
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Economy"))
+local Weapons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Weapons"))
+
+local MAX_STACK_SAVED = 999
 
 local LOAD_ATTEMPTS = 3
 local SAVE_ATTEMPTS = 3
@@ -53,7 +56,38 @@ local function defaults()
 		Gold = Economy.StartingMoney, -- стартовый баланс нового игрока
 		Floor = 1,
 		Inventory = {},
+		OwnedWeapons = { Weapons.DefaultId },
+		EquippedWeapon = Weapons.DefaultId,
+		Stacks = {},
 	}
+end
+
+-- Купленное оружие: только существующие Id без повторов, базовый меч есть всегда.
+local function sanitizeWeapons(data)
+	local owned, seen = {}, {}
+	local list = if type(data.OwnedWeapons) == "table" then data.OwnedWeapons else {}
+	table.insert(list, 1, Weapons.DefaultId)
+	for _, id in list do
+		if Weapons.exists(id) and not seen[id] then
+			seen[id] = true
+			table.insert(owned, id)
+		end
+	end
+	local equipped = if seen[data.EquippedWeapon] then data.EquippedWeapon else Weapons.DefaultId
+	return owned, equipped
+end
+
+local function sanitizeStacks(raw)
+	local stacks = {}
+	if type(raw) == "table" then
+		for id, count in raw do
+			local n = math.floor(tonumber(count) or 0)
+			if type(id) == "string" and n > 0 then
+				stacks[id] = math.min(n, MAX_STACK_SAVED)
+			end
+		end
+	end
+	return stacks
 end
 
 local function sanitize(data)
@@ -76,11 +110,16 @@ local function sanitize(data)
 		end
 	end
 
+	local ownedWeapons, equippedWeapon = sanitizeWeapons(data)
+
 	return {
 		Version = Game.ProfileVersion,
 		Gold = math.max(tonumber(data.Gold) or 0, 0),
 		Floor = math.max(tonumber(data.Floor) or 1, 1),
 		Inventory = clean,
+		OwnedWeapons = ownedWeapons,
+		EquippedWeapon = equippedWeapon,
+		Stacks = sanitizeStacks(data.Stacks),
 	}
 end
 

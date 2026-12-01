@@ -31,6 +31,7 @@ local AUTO_AIM_ANGLE = 140
 local BLOCK_RECONCILE_DELAY = 0.3 -- не верить старым снимкам сервера сразу после отправки BlockState
 
 local player = Players.LocalPlayer
+local WEAPON_ATTRIBUTE = "WeaponId" -- пишет CombatService (сервер)
 
 local CombatClient = {}
 
@@ -401,6 +402,19 @@ function CombatClient.init()
 		blockHeld = false
 		sprintActive = false
 	end)
+
+	-- Оружие в руках выбирает сервер (атрибут WeaponId); от него зависит предсказание комбо.
+	local function syncWeapon()
+		local id = player:GetAttribute(WEAPON_ATTRIBUTE)
+		local weapon = Weapons.get(if type(id) == "string" then id else nil)
+		if weapon ~= CombatClient.weapon then
+			CombatClient.weapon = weapon
+			comboIndex = 0
+			comboExpiresAt = 0
+		end
+	end
+	player:GetAttributeChangedSignal(WEAPON_ATTRIBUTE):Connect(syncWeapon)
+	syncWeapon()
 
 	RunService.RenderStepped:Connect(onStep)
 end

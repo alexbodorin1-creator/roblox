@@ -23,6 +23,11 @@ Remotes.Names = {
 	CombatStats = "CombatStats", -- S→C: (stats: Types.CombatStats) HP/Stamina/состояние
 }
 
+-- RemoteFunction (запрос → ответ).
+Remotes.FunctionNames = {
+	ShopRequest = "ShopRequest", -- C→S: (action: string, args: table?) → { ok, code, message, state }
+}
+
 -- Реплицируемые атрибуты боевого состояния на модели персонажа (сервер пишет, все клиенты читают).
 Remotes.CharacterAttributes = {
 	Blocking = "Blocking",
@@ -58,6 +63,9 @@ function Remotes.createAll()
 	for _, name in Remotes.Names do
 		Remotes.get(name)
 	end
+	for _, name in Remotes.FunctionNames do
+		Remotes.getFunction(name)
+	end
 end
 
 local function getFolder(): Folder
@@ -92,6 +100,24 @@ function Remotes.get(name: string): RemoteEvent
 	end
 
 	return folder:WaitForChild(name) :: RemoteEvent
+end
+
+function Remotes.getFunction(name: string): RemoteFunction
+	local folder = getFolder()
+
+	if RunService:IsServer() then
+		local existing = folder:FindFirstChild(name)
+		if existing and existing:IsA("RemoteFunction") then
+			return existing
+		end
+
+		local remote = Instance.new("RemoteFunction")
+		remote.Name = name
+		remote.Parent = folder
+		return remote
+	end
+
+	return folder:WaitForChild(name) :: RemoteFunction
 end
 
 return Remotes

@@ -15,6 +15,7 @@ local ShieldController = require(script.ShieldController)
 local InputController = require(script.InputController)
 local VFXController = require(script.VFXController)
 local HUDController = require(script.HUDController)
+local ShopController = require(script.ShopController)
 
 CombatClient.init()
 CameraController.init(CombatClient)
@@ -23,6 +24,7 @@ ShieldController.init(CombatClient)
 HUDController.init(CombatClient, CameraController)
 VFXController.init(CombatClient, CameraController)
 InputController.init(CombatClient, CameraController)
+ShopController.init(CombatClient, CameraController)
 
 -- Отладочные логи данных игрока (статы/инвентарь пока без UI).
 
@@ -49,4 +51,4 @@ Remotes.get(Remotes.Names.InventoryChanged).OnClientEvent:Connect(function(items
 	end
 end)
 
-print("[Башня] клиент запущен: ЛКМ — комбо, ПКМ — блок/парирование, Q — рывок, Shift — бег, Alt — Shift-Lock, P — PvP")
+print("[Башня] клиент запущен: ЛКМ — комбо, ПКМ — блок/парирование, Q — рывок, Shift — бег, Alt — Shift-Lock, P — PvP, E у лавки — магазин, B — сумка, H — зелье")

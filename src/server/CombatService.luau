@@ -19,6 +19,7 @@ local Hitbox = require(Shared:WaitForChild("Util"):WaitForChild("Hitbox"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SwordBuilder = require(Shared:WaitForChild("Util"):WaitForChild("SwordBuilder"))
 
+local PlayerData = require(script.Parent.PlayerData)
 local SessionService = require(script.Parent.SessionService)
 local EnemyService = require(script.Parent.EnemyService)
 local PvpService = require(script.Parent.PvpService)
@@ -39,10 +40,15 @@ local function send(player: Player, payload)
 	end
 end
 
--- Оружие игрока. Пока у всех базовый меч; позже — из экипировки профиля.
-local function getWeapon(_player: Player)
-	return Weapons.get(Weapons.DefaultId)
+-- Атрибут на Player с Id оружия в руках (клиент читает для предсказания комбо и цвета следа).
+CombatService.WeaponAttribute = "WeaponId"
+
+-- Оружие игрока — из экипировки профиля (Config/Weapons), иначе базовый меч.
+local function getWeapon(player: Player)
+	local profile = PlayerData.get(player)
+	return Weapons.get(profile and profile.EquippedWeapon)
 end
+CombatService.getWeapon = getWeapon
 
 -- Ответный урон perfect block: доля от базового удара текущего оружия блокирующего.
 local function perfectBlockReflect(player: Player): number
@@ -408,7 +414,37 @@ local function equipSword(player: Player, character: Model)
 		end
 		task.wait(0.1)
 	end
-	SwordBuilder.equip(character, getWeapon(player).TrailColor)
+	PlayerData.waitFor(player, 10)
+	if player.Character ~= character then
+		return
+	end
+	local weapon = getWeapon(player)
+	player:SetAttribute(CombatService.WeaponAttribute, weapon.Id)
+	SwordBuilder.equip(character, weapon.TrailColor, weapon.Look)
+end
+
+-- Сменить оружие в руках. Владение проверяет вызывающий (ShopService).
+function CombatService.setWeapon(player: Player, weaponId: string): boolean
+	local profile = PlayerData.get(player)
+	if not profile or not Weapons.exists(weaponId) then
+		return false
+	end
+	profile.EquippedWeapon = weaponId
+	local weapon = Weapons.get(weaponId)
+	player:SetAttribute(CombatService.WeaponAttribute, weapon.Id)
+
+	-- Новое комбо начинается с первого удара.
+	local session = SessionService.get(player)
+	if session then
+		session.comboIndex = 0
+		session.comboExpiresAt = 0
+	end
+
+	local character = player.Character
+	if character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")) then
+		SwordBuilder.equip(character, weapon.TrailColor, weapon.Look)
+	end
+	return true
 end
 
 function CombatService.init()

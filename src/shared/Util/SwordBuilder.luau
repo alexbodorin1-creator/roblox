@@ -15,7 +15,8 @@ local function findHand(character: Model): BasePart?
 	return character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 end
 
-function SwordBuilder.equip(character: Model, trailColor: Color3): BasePart?
+-- look (необязательно): { BladeColor, GuardColor, BladeMaterial } из Config/Weapons.
+function SwordBuilder.equip(character: Model, trailColor: Color3, look: any?): BasePart?
 	local existing = character:FindFirstChild(SwordBuilder.SwordName)
 	if existing then
 		existing:Destroy()
@@ -29,8 +30,8 @@ function SwordBuilder.equip(character: Model, trailColor: Color3): BasePart?
 	local blade = Instance.new("Part")
 	blade.Name = SwordBuilder.SwordName
 	blade.Size = Vector3.new(0.18, 0.35, 3.6)
-	blade.Material = Enum.Material.Metal
-	blade.Color = Color3.fromRGB(205, 210, 220)
+	blade.Material = (look and look.BladeMaterial) or Enum.Material.Metal
+	blade.Color = (look and look.BladeColor) or Color3.fromRGB(205, 210, 220)
 	blade.CanCollide = false
 	blade.CanQuery = false
 	blade.CanTouch = false
@@ -40,7 +41,7 @@ function SwordBuilder.equip(character: Model, trailColor: Color3): BasePart?
 	guard.Name = "Guard"
 	guard.Size = Vector3.new(0.9, 0.2, 0.2)
 	guard.Material = Enum.Material.Metal
-	guard.Color = Color3.fromRGB(60, 60, 70)
+	guard.Color = (look and look.GuardColor) or Color3.fromRGB(60, 60, 70)
 	guard.CanCollide = false
 	guard.CanQuery = false
 	guard.CanTouch = false

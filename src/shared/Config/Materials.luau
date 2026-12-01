@@ -97,6 +97,10 @@ Materials.Styles = {
 	Paper = { Material = M.SmoothPlastic, Color = P.paper, CastShadow = false },
 	Burlap = { Material = M.Fabric, Color = Color3.fromRGB(176, 150, 110) },
 
+	-- Витрина лавки (флаконы)
+	PotionHeal = { Material = M.Glass, Color = Color3.fromRGB(196, 72, 72), Transparency = 0.15, Reflectance = 0.1, CastShadow = false },
+	PotionStamina = { Material = M.Glass, Color = Color3.fromRGB(84, 160, 210), Transparency = 0.15, Reflectance = 0.1, CastShadow = false },
+
 	-- Свечение (без теней, чтобы не было чёрных пятен под фонарями)
 	GlowWarm = { Material = M.Neon, Color = P.glowWarm, Transparency = 0.25, CastShadow = false },
 	GlowCrystal = { Material = M.Neon, Color = P.glowCrystal, CastShadow = false },

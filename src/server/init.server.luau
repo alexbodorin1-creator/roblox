@@ -15,6 +15,7 @@ local PvpService = require(script.PvpService)
 local EconomyService = require(script.EconomyService)
 local EnemyService = require(script.EnemyService)
 local CombatService = require(script.CombatService)
+local ShopService = require(script.ShopService)
 
 -- Все ремоуты создаются до того, как клиенты начнут их ждать.
 Remotes.createAll()
@@ -47,5 +48,6 @@ PvpService.init()
 EconomyService.init()
 EnemyService.init()
 CombatService.init()
+ShopService.init()
 
-print("[Башня] серверные системы запущены (игрок, бой, PvP, экономика, мобы)")
+print("[Башня] серверные системы запущены (игрок, бой, PvP, экономика, мобы, магазин)")

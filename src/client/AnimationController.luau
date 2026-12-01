@@ -256,13 +256,19 @@ local function unregister(model: Model)
 	end
 end
 
+-- Оружие владельца рига (атрибут WeaponId от сервера), иначе базовое.
+local function weaponOf(rig)
+	local id = rig.owner and rig.owner:GetAttribute("WeaponId")
+	return Weapons.get(if type(id) == "string" then id else nil)
+end
+
 local function spawnFallbackSword(rig)
 	task.delay(Anim.FallbackSwordDelay, function()
 		if rigs[rig.model] ~= rig or rig.model:FindFirstChild(SwordBuilder.SwordName) then
 			return
 		end
-		local weapon = Weapons.get(Weapons.DefaultId)
-		rig.localSword = SwordBuilder.equip(rig.model, weapon.TrailColor)
+		local weapon = weaponOf(rig)
+		rig.localSword = SwordBuilder.equip(rig.model, weapon.TrailColor, weapon.Look)
 	end)
 end
 
@@ -369,7 +375,7 @@ function AnimationController.play(model: Model?, clipName: string, opts)
 	if rig.isEnemy then
 		trailColor = Anim.EnemyTrailColor
 	elseif opts.combo then
-		local weapon = Weapons.get(Weapons.DefaultId)
+		local weapon = weaponOf(rig)
 		trailColor = if opts.combo >= #weapon.Combo then weapon.FinisherTrailColor else weapon.TrailColor
 	end
 

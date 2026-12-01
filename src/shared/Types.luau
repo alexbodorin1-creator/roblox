@@ -17,6 +17,9 @@ export type Profile = {
 	Gold: number,
 	Floor: number,
 	Inventory: { Item },
+	OwnedWeapons: { string }, -- Id из Config/Weapons (DefaultId есть всегда)
+	EquippedWeapon: string,
+	Stacks: { [string]: number }, -- Id товара из Config/Shop → количество (расходники, материалы)
 }
 
 -- Боевое состояние игрока, видимое клиенту.

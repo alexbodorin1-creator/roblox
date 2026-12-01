@@ -19,6 +19,8 @@ Remotes.Names = {
 	SprintState = "SprintState", -- C→S: (isHeld: boolean) LeftShift зажат/отпущен
 	PvpToggle = "PvpToggle", -- C→S: (enabled: boolean) включить/выключить PvP
 	MoneyChanged = "MoneyChanged", -- S→C: (balance: number, delta: number) баланс Col
+	ProgressChanged = "ProgressChanged", -- S→C: (state) уровень и опыт игрока
+	LootDropped = "LootDropped", -- S→C: (payload) добыча за убийство моба
 	CombatEvent = "CombatEvent", -- S→C: (event: Types.CombatEvent) события боя
 	CombatStats = "CombatStats", -- S→C: (stats: Types.CombatStats) HP/Stamina/состояние
 }

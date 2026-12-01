@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Stats = require(Shared:WaitForChild("Config"):WaitForChild("Stats"))
 local Artifacts = require(Shared:WaitForChild("Config"):WaitForChild("Artifacts"))
+local Progression = require(Shared:WaitForChild("Config"):WaitForChild("Progression"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -27,13 +28,22 @@ local function collectModifiers(profile): { { [string]: number } }
 	return modifiers
 end
 
+-- База + бонусы надетых артефактов + здоровье за уровень.
+local function computeValues(profile): { [string]: number }
+	local values = Stats.compute(collectModifiers(profile))
+	local level = Progression.levelForXp(profile.Xp or 0)
+	values.MaxHealth += Progression.HealthPerLevel * (level - 1)
+
+	return values
+end
+
 function StatsService.get(player: Player)
 	local profile = PlayerData.get(player)
 	if not profile then
 		return nil
 	end
 
-	return Stats.compute(collectModifiers(profile))
+	return computeValues(profile)
 end
 
 local function apply(humanoid: Humanoid, values: { [string]: number })
@@ -55,7 +65,7 @@ function StatsService.recalculate(player: Player)
 		return nil
 	end
 
-	local values = Stats.compute(collectModifiers(profile))
+	local values = computeValues(profile)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 
@@ -77,7 +87,7 @@ function StatsService.sync(player: Player)
 	end
 
 	if player.Parent then
-		statsChanged:FireClient(player, Stats.compute(collectModifiers(profile)))
+		statsChanged:FireClient(player, computeValues(profile))
 	end
 end
 

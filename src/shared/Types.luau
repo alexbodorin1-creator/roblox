@@ -16,6 +16,9 @@ export type Profile = {
 	Version: number,
 	Gold: number,
 	Floor: number,
+	Xp: number, -- накопленный опыт, уровень вычисляется (Config/Progression)
+	Sp: number, -- skill points: не потрачены, дерево навыков позже
+	Cp: number, -- characteristic points: под STR/AGI/VIT позже
 	Inventory: { Item },
 	OwnedWeapons: { string }, -- Id из Config/Weapons (DefaultId есть всегда)
 	EquippedWeapon: string,

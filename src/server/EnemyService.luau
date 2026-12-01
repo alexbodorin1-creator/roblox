@@ -25,6 +25,7 @@ local SwordBuilder = require(Shared:WaitForChild("Util"):WaitForChild("SwordBuil
 local SessionService = require(script.Parent.SessionService)
 local PvpService = require(script.Parent.PvpService)
 local EconomyService = require(script.Parent.EconomyService)
+local LootService = require(script.Parent.LootService)
 
 local AI_TICK = 0.1
 local ATTACK_RANGE_TOLERANCE = 1
@@ -204,12 +205,18 @@ end
 -- Награда каждому, кто внёс урон (кооперативно: не делится, а выдаётся всем).
 local function rewardContributors(enemy)
 	local reward = enemy.config.MoneyReward
-	if reward <= 0 then
-		return
-	end
+
 	for player, entry in enemy.threat do
 		if player.Parent and entry.damage > 0 then
-			EconomyService.add(player, reward, "kill:" .. enemy.config.Id)
+			if reward > 0 then
+				EconomyService.add(player, reward, "kill:" .. enemy.config.Id)
+			end
+
+			-- Каждый участник роллит добычу сам; ошибка лута не должна ломать респавн моба.
+			local ok, err = pcall(LootService.grantKill, player, enemy.config.Id)
+			if not ok then
+				warn(("[Башня] лут %s (%s): %s"):format(player.Name, enemy.config.Id, tostring(err)))
+			end
 		end
 	end
 end

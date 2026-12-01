@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Game = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Game"))
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Economy"))
 local Weapons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Weapons"))
+local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progression"))
 
 local MAX_STACK_SAVED = 999
 
@@ -55,6 +56,9 @@ local function defaults()
 		Version = Game.ProfileVersion,
 		Gold = Economy.StartingMoney, -- стартовый баланс нового игрока
 		Floor = 1,
+		Xp = 0,
+		Sp = 0,
+		Cp = 0,
 		Inventory = {},
 		OwnedWeapons = { Weapons.DefaultId },
 		EquippedWeapon = Weapons.DefaultId,
@@ -112,10 +116,17 @@ local function sanitize(data)
 
 	local ownedWeapons, equippedWeapon = sanitizeWeapons(data)
 
+	local xp = math.max(math.floor(tonumber(data.Xp) or 0), 0)
+	-- Профили, сохранённые до появления очков, получают их за уже взятые уровни.
+	local earnedPoints = math.max(Progression.levelForXp(xp) - 1, 0)
+
 	return {
 		Version = Game.ProfileVersion,
 		Gold = math.max(tonumber(data.Gold) or 0, 0),
 		Floor = math.max(tonumber(data.Floor) or 1, 1),
+		Xp = xp,
+		Sp = math.max(math.floor(tonumber(data.Sp) or earnedPoints), 0),
+		Cp = math.max(math.floor(tonumber(data.Cp) or earnedPoints), 0),
 		Inventory = clean,
 		OwnedWeapons = ownedWeapons,
 		EquippedWeapon = equippedWeapon,

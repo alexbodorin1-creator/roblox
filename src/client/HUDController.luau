@@ -4,12 +4,14 @@
 --  * имя игрока, полоска HP (зелёный > 50% / жёлтый 20–50% / красный < 20%)
 --    с «отстающим» белым следом урона и числом HP;
 --  * тонкая полоска Stamina;
+--  * уровень и полоска опыта под стаминой;
 --  * индикатор состояния (GUARD / SPRINT / PERFECT! / DODGE / GUARD BREAK / STUNNED / NO STAMINA);
 --  * прицел в центре экрана при включённом Shift-Lock (LeftAlt);
 --  * панель цели: имя и HP моба, по которому вы попали (скрывается через 5 с);
 --  * красная рамка по краям экрана при критическом HP;
---  * справа сверху: Money Bar (Col, «1,250», плавный счёт и всплывающая дельта)
---    и переключатель PvP (клик или клавиша P; OFF / ARMING / ON / SAFE ZONE).
+--  * справа сверху: Money Bar (Col, «1,250», плавный счёт и всплывающая дельта),
+--    переключатель PvP (клик или клавиша P; OFF / ARMING / ON / SAFE ZONE)
+--    и всплывающая добыча за убийство (опыт, предметы, дубликаты).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +24,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Economy = require(Shared:WaitForChild("Config"):WaitForChild("Economy"))
 local Pvp = require(Shared:WaitForChild("Config"):WaitForChild("Pvp"))
+local Progression = require(Shared:WaitForChild("Config"):WaitForChild("Progression"))
 local Kind = Remotes.CombatEventKind
 
 local HUDController = {}
@@ -41,6 +44,7 @@ local COLORS = {
 	dodge = Color3.fromRGB(120, 220, 255),
 	sprint = Color3.fromRGB(150, 235, 200),
 	money = Color3.fromRGB(255, 215, 110),
+	xp = Color3.fromRGB(230, 190, 90),
 	gain = Color3.fromRGB(130, 230, 120),
 	loss = Color3.fromRGB(235, 90, 90),
 	warn = Color3.fromRGB(255, 140, 60),
@@ -55,6 +59,7 @@ local CameraController
 local ui = {}
 
 local shownHp, trailHp, shownStamina = 1, 1, 1
+local lootToken = 0
 local flash = { text = "", color = COLORS.text, untilTime = 0 }
 local target = { model = nil, name = "", untilTime = 0, health = 0, maxHealth = 1, contributors = {} }
 local money = { shown = 0, target = 0, initialized = false }
@@ -154,7 +159,7 @@ local function build()
 	ui.name = label({
 		Size = UDim2.fromOffset(BAR_WIDTH, 16),
 		TextSize = 14,
-		Text = player.DisplayName .. "  Lv.1",
+		Text = ("%s  Lv.%d"):format(player.DisplayName, player:GetAttribute(Progression.LevelAttribute) or 1),
 		Parent = panel,
 	})
 	ui.hpText = label({
@@ -174,6 +179,21 @@ local function build()
 		TextSize = 13,
 		Text = "",
 		Parent = panel,
+	})
+
+	-- Тонкая полоска опыта внизу панели игрока.
+	local xpBack = frame({
+		Position = UDim2.fromOffset(0, 62),
+		Size = UDim2.fromOffset(BAR_WIDTH, 3),
+		BackgroundColor3 = COLORS.barBack,
+		BackgroundTransparency = 0.35,
+		Parent = panel,
+	})
+	corner(xpBack, 1)
+	ui.xpFill = frame({
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = COLORS.xp,
+		Parent = xpBack,
 	})
 
 	-- Панель цели.
@@ -324,6 +344,33 @@ local function build()
 	end)
 	ui.pvp = pvpButton
 
+	-- Всплывающая добыча за убийство (под PvP-плашкой).
+	local lootFrame = frame({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 160),
+		Size = UDim2.fromOffset(220, 78),
+		BackgroundColor3 = COLORS.panel,
+		BackgroundTransparency = 0.35,
+		Visible = false,
+		Parent = gui,
+	})
+	corner(lootFrame, 6)
+	local lootPad = Instance.new("UIPadding")
+	lootPad.PaddingLeft = UDim.new(0, 10)
+	lootPad.PaddingRight = UDim.new(0, 10)
+	lootPad.PaddingTop = UDim.new(0, 6)
+	lootPad.PaddingBottom = UDim.new(0, 6)
+	lootPad.Parent = lootFrame
+	ui.lootFrame = lootFrame
+	ui.lootText = label({
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 12,
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextColor3 = COLORS.money,
+		Parent = lootFrame,
+	})
+
 	gui.Parent = player:WaitForChild("PlayerGui")
 	ui.gui = gui
 end
@@ -402,6 +449,46 @@ local function formatNumber(n: number): string
 		formatted = formatted:sub(2)
 	end
 	return sign .. formatted
+end
+
+local function showLootToast(payload)
+	if type(payload) ~= "table" or not ui.lootFrame then
+		return
+	end
+
+	local lines = {}
+
+	if type(payload.xp) == "number" and payload.xp > 0 then
+		table.insert(lines, ("+%d XP"):format(payload.xp))
+	end
+
+	for _, drop in payload.drops or {} do
+		if type(drop) == "table" and type(drop.name) == "string" then
+			local text = drop.name
+			if type(drop.qty) == "number" and drop.qty > 1 then
+				text = ("%s ×%d"):format(drop.name, drop.qty)
+			end
+			if type(drop.salvageCol) == "number" and drop.salvageCol > 0 then
+				text = ("%s (дубликат +%d Col)"):format(text, drop.salvageCol)
+			end
+			table.insert(lines, text)
+		end
+	end
+
+	if #lines == 0 then
+		return
+	end
+
+	lootToken += 1
+	local token = lootToken
+	ui.lootText.Text = table.concat(lines, "\n")
+	ui.lootFrame.Visible = true
+
+	task.delay(4.5, function()
+		if token == lootToken then
+			ui.lootFrame.Visible = false
+		end
+	end)
 end
 
 local function showMoneyDelta(delta: number)
@@ -499,6 +586,21 @@ local function render(dt: number)
 	ui.hpTrail.Size = UDim2.fromScale(trailHp, 1)
 	ui.hpFill.BackgroundColor3 = hpColor(hpRatio)
 	ui.hpText.Text = ("%d / %d"):format(math.ceil(health), math.floor(maxHealth))
+
+	-- Уровень и опыт из атрибутов Player (пишет ProgressService).
+	local level = player:GetAttribute(Progression.LevelAttribute)
+	local xp = player:GetAttribute(Progression.XpAttribute)
+	local xpNext = player:GetAttribute(Progression.XpNextAttribute)
+	level = if type(level) == "number" then level else 1
+	ui.name.Text = ("%s  Lv.%d"):format(player.DisplayName, level)
+
+	local xpRatio = 0
+	if type(xp) == "number" and type(xpNext) == "number" and xpNext > 0 then
+		xpRatio = math.clamp(xp / xpNext, 0, 1)
+	elseif level >= Progression.MaxLevel then
+		xpRatio = 1
+	end
+	ui.xpFill.Size = UDim2.fromScale(xpRatio, 1)
 
 	-- Критическое HP: пульсирующая красная рамка.
 	if hpRatio > 0 and hpRatio < 0.2 then
@@ -604,6 +706,12 @@ function HUDController.init(combatClient, cameraController)
 			showMoneyDelta(delta)
 		end
 	end)
+	Remotes.get(Remotes.Names.ProgressChanged).OnClientEvent:Connect(function(state)
+		if type(state) == "table" and state.leveledUp then
+			showFlash(("LEVEL UP!  Lv.%d"):format(state.level or 1), COLORS.money, 2)
+		end
+	end)
+	Remotes.get(Remotes.Names.LootDropped).OnClientEvent:Connect(showLootToast)
 	build()
 	combatClient.subscribe(onEvent)
 	RunService.RenderStepped:Connect(render)

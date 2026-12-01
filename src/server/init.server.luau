@@ -32,6 +32,14 @@ for _, player in Players:GetPlayers() do
 	disableMouseLock(player)
 end
 
+-- Палитра/материалы сцены (Config/Materials). Ошибка здесь не должна валить сервер.
+local okMaterials, materialsErr = pcall(function()
+	require(ReplicatedStorage.Shared.Util.MaterialApplier).init()
+end)
+if not okMaterials then
+	warn("[Башня] материалы сцены не применены: " .. tostring(materialsErr))
+end
+
 PlayerService.init()
 CharacterService.init()
 SessionService.init()

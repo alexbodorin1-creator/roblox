@@ -322,6 +322,12 @@ local function autoSpawn()
 	local spawnLocation = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
 	local base = if spawnLocation then spawnLocation.Position else Vector3.zero
 
+	-- Точки спавна, расставленные в Studio (Workspace.World.Spawns.Enemies).
+	local spawnPoints: Instance? = workspace
+	for _, name in Enemies.SpawnPointsPath do
+		spawnPoints = spawnPoints and spawnPoints:FindFirstChild(name)
+	end
+
 	for _, entry in Enemies.AutoSpawn do
 		local config = Enemies.get(entry.Id)
 		if not config then
@@ -351,7 +357,9 @@ local function autoSpawn()
 		template.Parent = templateFolder
 
 		-- Лицом к точке спавна игроков.
-		local cf = groundCFrame(base + entry.Offset)
+		local point = spawnPoints and entry.Spawn and spawnPoints:FindFirstChild(entry.Spawn)
+		local position = if point and point:IsA("BasePart") then point.Position else base + entry.Offset
+		local cf = groundCFrame(position)
 		local facing = Vector3.new(base.X, cf.Y, base.Z)
 		if (facing - cf.Position).Magnitude > 0.1 then
 			cf = CFrame.lookAt(cf.Position, facing)

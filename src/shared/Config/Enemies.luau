@@ -94,12 +94,18 @@ local list: { [string]: Enemy } = {
 }
 Enemies.List = list
 
--- Автоспавн при старте сервера. Offset — от SpawnLocation (или от начала координат).
+-- Автоспавн при старте сервера.
+-- Spawn — имя детали в Workspace.World.Spawns.Enemies (точка ставится в Studio).
+-- Если такой точки нет, используется Offset — от SpawnLocation (или от начала координат).
 -- Если в Workspace уже лежит модель с именем Name (или Id) и Humanoid — используется она.
+Enemies.SpawnPointsPath = { "World", "Spawns", "Enemies" }
 Enemies.AutoSpawn = {
-	{ Id = "TrainingDummy", Name = "TrainingDummy", Offset = Vector3.new(0, 0, -20) },
-	{ Id = "KoboldScout", Name = "KoboldScout_1", Offset = Vector3.new(-14, 0, -30) },
-	{ Id = "KoboldScout", Name = "KoboldScout_2", Offset = Vector3.new(14, 0, -30) },
+	{ Id = "TrainingDummy", Name = "TrainingDummy", Spawn = "Enemy_1", Offset = Vector3.new(0, 0, -20) },
+	{ Id = "KoboldScout", Name = "KoboldScout_1", Spawn = "Enemy_2", Offset = Vector3.new(-14, 0, -30) },
+	-- Группа: три кобольда рядом друг с другом
+	{ Id = "KoboldScout", Name = "KoboldScout_2", Spawn = "Enemy_3", Offset = Vector3.new(14, 0, -30) },
+	{ Id = "KoboldScout", Name = "KoboldScout_3", Spawn = "Enemy_4", Offset = Vector3.new(20, 0, -36) },
+	{ Id = "KoboldScout", Name = "KoboldScout_4", Spawn = "Enemy_5", Offset = Vector3.new(8, 0, -36) },
 }
 
 function Enemies.get(id: string): Enemy?

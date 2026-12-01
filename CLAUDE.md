@@ -6,9 +6,8 @@
 ## Стек и сборка
 
 - Roblox, язык **Luau**, синхронизация с Studio через **Rojo 7.7.1**.
-- Код: `src/server` (ServerScriptService), `src/client` (StarterPlayerScripts), `src/shared` (ReplicatedStorage). Сейчас там только шаблонные `Hello world`.
+- Код: `src/server` (ServerScriptService), `src/client` (StarterPlayerScripts), `src/shared` (ReplicatedStorage). Что уже реализовано — см. `коды_документация.md`.
 - Сборка: `rojo build -o "popa.rbxlx"`, разработка: `rojo serve` + плагин Rojo в Studio.
-- ⚠️ `default.project.json` сейчас отсутствует в корне — без него `rojo build/serve` не работают. Восстановить перед сборкой.
 - В корне лежат остатки другого проекта (Chrome-расширение для Telegram: `popup.js`, `styles.css`, `_locales/`, `vendor/`). К игре они не относятся — не трогать и не опираться на них без запроса пользователя.
 - после работы обязательно добавить документацию к работе ( к ее дальнейшему использовнию ) в файл коды_документация.md
 

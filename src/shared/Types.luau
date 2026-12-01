@@ -19,4 +19,30 @@ export type Profile = {
 	Inventory: { Item },
 }
 
+-- Боевое состояние игрока, видимое клиенту.
+export type CombatStateName = "Idle" | "Blocking" | "Dashing" | "Stunned" | "Dead"
+
+export type CombatStats = {
+	Health: number,
+	MaxHealth: number,
+	Stamina: number,
+	MaxStamina: number,
+	State: CombatStateName,
+}
+
+-- Полезная нагрузка CombatEvent: kind из Remotes.CombatEventKind + необязательные поля.
+export type CombatEvent = {
+	kind: string,
+	character: Model?, -- кто выполнил действие (Swing)
+	target: Model?, -- по кому попали
+	combo: number?,
+	damage: number?,
+	position: Vector3?,
+	targetHealth: number?,
+	targetMaxHealth: number?,
+	targetName: string?,
+	reason: string?,
+	duration: number?,
+}
+
 return {}

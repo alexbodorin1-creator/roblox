@@ -7,10 +7,42 @@ local Remotes = {}
 
 Remotes.FolderName = "Remotes"
 
+-- Сетевые контракты. Направление указано в комментарии.
 Remotes.Names = {
-	StatsChanged = "StatsChanged",
-	InventoryChanged = "InventoryChanged",
+	StatsChanged = "StatsChanged", -- S→C: снимок статов (MaxHealth/Defense/WalkSpeed)
+	InventoryChanged = "InventoryChanged", -- S→C: список предметов
+
+	-- Боевая система (Этап 1)
+	AttackRequest = "AttackRequest", -- C→S: (aim: Vector3) запрос удара ЛКМ
+	DashRequest = "DashRequest", -- C→S: (direction: Vector3) запрос рывка
+	BlockState = "BlockState", -- C→S: (isBlocking: boolean) поднять/опустить блок
+	CombatEvent = "CombatEvent", -- S→C: (event: Types.CombatEvent) события боя
+	CombatStats = "CombatStats", -- S→C: (stats: Types.CombatStats) HP/Stamina/состояние
 }
+
+-- Типы событий в CombatEvent.kind.
+Remotes.CombatEventKind = {
+	Swing = "Swing", -- кто-то замахнулся (для VFX у всех клиентов)
+	AttackRejected = "AttackRejected", -- сервер отклонил удар (рассинхрон комбо/стамины)
+	Hit = "Hit", -- ваш удар попал по цели
+	DashAccepted = "DashAccepted",
+	DashRejected = "DashRejected",
+	Damaged = "Damaged", -- вы получили урон
+	Blocked = "Blocked", -- удар принят на блок
+	Parried = "Parried", -- успешное парирование
+	GuardBroken = "GuardBroken", -- блок пробит, оглушение
+	Dodged = "Dodged", -- удар прошёл сквозь i-frames рывка
+	TargetStaggered = "TargetStaggered", -- цель оглушена (парирование/стойка)
+	TargetDied = "TargetDied",
+}
+
+-- Создать все ремоуты заранее (вызывать на сервере при старте),
+-- чтобы клиентский WaitForChild не завис.
+function Remotes.createAll()
+	for _, name in Remotes.Names do
+		Remotes.get(name)
+	end
+end
 
 local function getFolder(): Folder
 	if RunService:IsServer() then

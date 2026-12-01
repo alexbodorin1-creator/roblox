@@ -16,10 +16,10 @@ local Combat = require(Config:WaitForChild("Combat"))
 local Weapons = require(Config:WaitForChild("Weapons"))
 local Hitbox = require(Shared:WaitForChild("Util"):WaitForChild("Hitbox"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local SwordBuilder = require(Shared:WaitForChild("Util"):WaitForChild("SwordBuilder"))
 
 local SessionService = require(script.Parent.SessionService)
 local EnemyService = require(script.Parent.EnemyService)
-local SwordBuilder = require(script.Parent.SwordBuilder)
 
 local Kind = Remotes.CombatEventKind
 
@@ -58,7 +58,8 @@ local function onAttackRequest(player: Player, aim: any)
 	end
 
 	local state = SessionService.getState(session)
-	if state ~= "Idle" then
+	-- Удар из спринта разрешён (он сам прерывает бег через nextAttackAt).
+	if state ~= "Idle" and state ~= "Sprinting" then
 		send(player, { kind = Kind.AttackRejected, reason = state })
 		return
 	end
@@ -178,6 +179,12 @@ local function onDashRequest(player: Player, direction: any)
 	-- Само перемещение делает клиент (физика персонажа принадлежит ему),
 	-- сервер выдаёт i-frames и списывает ресурсы.
 	send(player, { kind = Kind.DashAccepted, duration = Combat.Dash.IFrames })
+	-- Анимация рывка у всех клиентов (свой клиент уже проиграл её локально).
+	combatEvent:FireAllClients({
+		kind = Kind.DashPerformed,
+		character = session.character,
+		direction = Hitbox.flatUnit(direction),
+	})
 end
 
 ---------------------------------------------------------------------------
@@ -206,6 +213,21 @@ local function onBlockState(player: Player, isBlocking: any)
 
 	-- Сразу подтверждаем состояние, чтобы клиент не расходился с сервером.
 	SessionService.sync(session)
+end
+
+---------------------------------------------------------------------------
+-- Спринт (LeftShift)
+---------------------------------------------------------------------------
+
+local function onSprintState(player: Player, isHeld: any)
+	if typeof(isHeld) ~= "boolean" then
+		return
+	end
+	local session = SessionService.get(player)
+	if session then
+		-- Только намерение; можно ли бежать, сервер решает каждый кадр (стамина, блок, атака).
+		SessionService.setSprintHeld(session, isHeld)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -245,6 +267,11 @@ function CombatService.resolveIncomingHit(player: Player, info): string
 			session.parryWindowOpen = false -- одно нажатие = одно парирование
 			SessionService.restoreStamina(session, Combat.Parry.StaminaRestore)
 			send(player, { kind = Kind.Parried, target = info.attacker, position = session.root.Position })
+			combatEvent:FireAllClients({
+				kind = Kind.ParryPerformed,
+				character = session.character,
+				position = session.root.Position,
+			})
 			return "Parried"
 		end
 
@@ -295,6 +322,7 @@ function CombatService.init()
 	Remotes.get(Remotes.Names.AttackRequest).OnServerEvent:Connect(onAttackRequest)
 	Remotes.get(Remotes.Names.DashRequest).OnServerEvent:Connect(onDashRequest)
 	Remotes.get(Remotes.Names.BlockState).OnServerEvent:Connect(onBlockState)
+	Remotes.get(Remotes.Names.SprintState).OnServerEvent:Connect(onSprintState)
 
 	local function watch(player: Player)
 		player.CharacterAdded:Connect(function(character)

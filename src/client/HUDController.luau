@@ -4,7 +4,8 @@
 --  * имя игрока, полоска HP (зелёный > 50% / жёлтый 20–50% / красный < 20%)
 --    с «отстающим» белым следом урона и числом HP;
 --  * тонкая полоска Stamina;
---  * индикатор состояния (GUARD / PARRY! / DODGE / GUARD BREAK / STUNNED / NO STAMINA);
+--  * индикатор состояния (GUARD / SPRINT / PARRY! / DODGE / GUARD BREAK / STUNNED / NO STAMINA);
+--  * прицел в центре экрана при включённом Shift-Lock (LeftAlt);
 --  * панель цели: имя и HP моба, по которому вы попали (скрывается через 5 с);
 --  * красная рамка по краям экрана при критическом HP.
 
@@ -31,6 +32,7 @@ local COLORS = {
 	guard = Color3.fromRGB(90, 170, 255),
 	parry = Color3.fromRGB(255, 225, 120),
 	dodge = Color3.fromRGB(120, 220, 255),
+	sprint = Color3.fromRGB(150, 235, 200),
 	warn = Color3.fromRGB(255, 140, 60),
 }
 
@@ -39,6 +41,7 @@ local FLASH_TIME = 0.8
 local BAR_WIDTH = 260
 
 local CombatClient
+local CameraController
 local ui = {}
 
 local shownHp, trailHp, shownStamina = 1, 1, 1
@@ -185,6 +188,24 @@ local function build()
 	})
 	ui.targetFill, ui.targetTrail = bar(targetPanel, 18, 8, COLORS.enemy, BAR_WIDTH * 0.8)
 
+	-- Прицел Shift-Lock.
+	local crosshair = frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(6, 6),
+		BackgroundColor3 = COLORS.text,
+		BackgroundTransparency = 0.15,
+		Visible = false,
+		Parent = gui,
+	})
+	corner(crosshair, 3)
+	local ring = Instance.new("UIStroke")
+	ring.Color = COLORS.panel
+	ring.Thickness = 1.5
+	ring.Transparency = 0.3
+	ring.Parent = crosshair
+	ui.crosshair = crosshair
+
 	gui.Parent = player:WaitForChild("PlayerGui")
 	ui.gui = gui
 end
@@ -277,12 +298,17 @@ local function render(dt: number)
 	elseif CombatClient.blocking then
 		ui.state.Text = "GUARD"
 		ui.state.TextColor3 = COLORS.guard
+	elseif CombatClient.isSprinting() then
+		ui.state.Text = "SPRINT"
+		ui.state.TextColor3 = COLORS.sprint
 	elseif CombatClient.getDashCooldown() > 0 then
 		ui.state.Text = ("DASH %.1fs"):format(CombatClient.getDashCooldown())
 		ui.state.TextColor3 = COLORS.staminaLow
 	else
 		ui.state.Text = ""
 	end
+
+	ui.crosshair.Visible = CameraController ~= nil and CameraController.isShiftLock()
 
 	-- Цель: HP живьём с Humanoid моба.
 	local model = target.model
@@ -305,8 +331,9 @@ local function render(dt: number)
 	end
 end
 
-function HUDController.init(combatClient)
+function HUDController.init(combatClient, cameraController)
 	CombatClient = combatClient
+	CameraController = cameraController
 	build()
 	combatClient.subscribe(onEvent)
 	RunService.RenderStepped:Connect(render)

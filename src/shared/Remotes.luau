@@ -16,8 +16,17 @@ Remotes.Names = {
 	AttackRequest = "AttackRequest", -- C→S: (aim: Vector3) запрос удара ЛКМ
 	DashRequest = "DashRequest", -- C→S: (direction: Vector3) запрос рывка
 	BlockState = "BlockState", -- C→S: (isBlocking: boolean) поднять/опустить блок
+	SprintState = "SprintState", -- C→S: (isHeld: boolean) LeftShift зажат/отпущен
 	CombatEvent = "CombatEvent", -- S→C: (event: Types.CombatEvent) события боя
 	CombatStats = "CombatStats", -- S→C: (stats: Types.CombatStats) HP/Stamina/состояние
+}
+
+-- Реплицируемые атрибуты боевого состояния на модели персонажа (сервер пишет, все клиенты читают).
+Remotes.CharacterAttributes = {
+	Blocking = "Blocking",
+	Sprinting = "Sprinting",
+	Stunned = "Stunned",
+	AIState = "AIState", -- у мобов: Idle/Chase/Telegraph/Recover/Staggered/Return/Dead
 }
 
 -- Типы событий в CombatEvent.kind.
@@ -26,6 +35,8 @@ Remotes.CombatEventKind = {
 	AttackRejected = "AttackRejected", -- сервер отклонил удар (рассинхрон комбо/стамины)
 	Hit = "Hit", -- ваш удар попал по цели
 	DashAccepted = "DashAccepted",
+	DashPerformed = "DashPerformed", -- кто-то сделал рывок (всем, для анимации)
+	ParryPerformed = "ParryPerformed", -- кто-то успешно парировал (всем, для анимации)
 	DashRejected = "DashRejected",
 	Damaged = "Damaged", -- вы получили урон
 	Blocked = "Blocked", -- удар принят на блок

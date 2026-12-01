@@ -16,9 +16,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Enemies = require(Shared:WaitForChild("Config"):WaitForChild("Enemies"))
 local Hitbox = require(Shared:WaitForChild("Util"):WaitForChild("Hitbox"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local SwordBuilder = require(Shared:WaitForChild("Util"):WaitForChild("SwordBuilder"))
 
 local SessionService = require(script.Parent.SessionService)
-local SwordBuilder = require(script.Parent.SwordBuilder)
 
 local AI_TICK = 0.1
 local ATTACK_RANGE_TOLERANCE = 1
@@ -570,6 +570,10 @@ function EnemyService.init()
 		for _, enemy in table.clone(enemies) do
 			if enemy.state ~= "Dead" and enemy.model.Parent then
 				think(enemy, step)
+			end
+			-- Состояние AI видно клиентам (замах телеграфа, оглушение в анимациях).
+			if enemy.model:GetAttribute(Remotes.CharacterAttributes.AIState) ~= enemy.state then
+				enemy.model:SetAttribute(Remotes.CharacterAttributes.AIState, enemy.state)
 			end
 		end
 	end)

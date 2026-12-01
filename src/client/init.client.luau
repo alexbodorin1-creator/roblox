@@ -9,14 +9,18 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local CombatClient = require(script.CombatClient)
+local CameraController = require(script.CameraController)
+local AnimationController = require(script.AnimationController)
 local InputController = require(script.InputController)
 local VFXController = require(script.VFXController)
 local HUDController = require(script.HUDController)
 
 CombatClient.init()
-HUDController.init(CombatClient)
-VFXController.init(CombatClient)
-InputController.init(CombatClient)
+CameraController.init(CombatClient)
+AnimationController.init(CombatClient)
+HUDController.init(CombatClient, CameraController)
+VFXController.init(CombatClient, CameraController)
+InputController.init(CombatClient, CameraController)
 
 -- Отладочные логи данных игрока (статы/инвентарь пока без UI).
 
@@ -43,4 +47,4 @@ Remotes.get(Remotes.Names.InventoryChanged).OnClientEvent:Connect(function(items
 	end
 end)
 
-print("[Башня] клиент запущен: ЛКМ — комбо, ПКМ — блок/парирование, Q — рывок")
+print("[Башня] клиент запущен: ЛКМ — комбо, ПКМ — блок/парирование, Q — рывок, Shift — бег, Alt — Shift-Lock")

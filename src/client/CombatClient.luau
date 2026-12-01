@@ -5,7 +5,8 @@
 --    заведомо отклонённые запросы и сразу проигрывать VFX.
 --  * Шлёт намерения на сервер; урон, i-frames и стамину считает только сервер.
 --  * Физика рывка — на клиенте (персонаж принадлежит ему по сети).
---  * Раздаёт события подписчикам (VFX, HUD) через CombatClient.subscribe.
+--  * Раздаёт события подписчикам (анимации, VFX, HUD, камера) через CombatClient.subscribe.
+--  * Спринт: намерение (Shift) уходит на сервер, локально предсказывается для FOV/анимации.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -54,6 +55,8 @@ local dashingUntil = 0
 local bufferedAttackUntil = 0
 local blockHeld = false
 local lastBlockSendAt = 0
+local sprintHeld = false
+local sprintActive = false -- локальное предсказание; сервер решает сам и тратит стамину
 
 local function now(): number
 	return os.clock()
@@ -271,6 +274,42 @@ function CombatClient.requestDash()
 	remotes.dash:FireServer(direction)
 end
 
+---------------------------------------------------------------------------
+-- Спринт (LeftShift)
+---------------------------------------------------------------------------
+
+function CombatClient.setSprintHeld(held: boolean)
+	if sprintHeld == held then
+		return
+	end
+	sprintHeld = held
+	remotes.sprint:FireServer(held)
+end
+
+-- Бежит ли персонаж сейчас (для анимации, FOV и HUD). Повторяет правила сервера.
+function CombatClient.isSprinting(): boolean
+	return sprintActive
+end
+
+local function updateSprint()
+	local _, humanoid = getCharacter()
+	local allowed = sprintHeld
+		and humanoid ~= nil
+		and humanoid.MoveDirection.Magnitude > 0.1
+		and not CombatClient.blocking
+		and not CombatClient.isDashing()
+		and not isStunned()
+		and now() >= nextAttackAt
+	if allowed then
+		local need = if sprintActive then 0.01 else Combat.Sprint.MinStaminaToStart
+		allowed = CombatClient.stats.Stamina >= need
+	end
+	if sprintActive ~= allowed then
+		sprintActive = allowed
+		emit({ kind = "SprintChanged", sprinting = allowed })
+	end
+end
+
 function CombatClient.getDashCooldown(): number
 	return math.max(nextDashAt - now(), 0)
 end
@@ -315,6 +354,7 @@ end
 
 local function onStep()
 	local t = now()
+	updateSprint()
 
 	-- Отложенный клик комбо.
 	if bufferedAttackUntil > 0 and t >= nextAttackAt then
@@ -334,6 +374,7 @@ function CombatClient.init()
 	remotes.attack = Remotes.get(Remotes.Names.AttackRequest)
 	remotes.dash = Remotes.get(Remotes.Names.DashRequest)
 	remotes.block = Remotes.get(Remotes.Names.BlockState)
+	remotes.sprint = Remotes.get(Remotes.Names.SprintState)
 
 	Remotes.get(Remotes.Names.CombatStats).OnClientEvent:Connect(onStats)
 	Remotes.get(Remotes.Names.CombatEvent).OnClientEvent:Connect(onCombatEvent)
@@ -346,6 +387,7 @@ function CombatClient.init()
 		bufferedAttackUntil = 0
 		CombatClient.blocking = false
 		blockHeld = false
+		sprintActive = false
 	end)
 
 	RunService.RenderStepped:Connect(onStep)

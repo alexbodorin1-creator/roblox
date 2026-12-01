@@ -2,7 +2,9 @@
 
 -- Единая точка входа сервера: сервисы поднимаются строго по порядку.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
 
@@ -14,6 +16,19 @@ local CombatService = require(script.CombatService)
 
 -- Все ремоуты создаются до того, как клиенты начнут их ждать.
 Remotes.createAll()
+
+-- Стандартный Shift-Lock выключен: LeftShift — спринт, LeftAlt — свой Shift-Lock.
+-- (То же задано в default.project.json; здесь — на случай плейса без синка Rojo.)
+StarterPlayer.EnableMouseLockOption = false
+local function disableMouseLock(player: Player)
+	pcall(function()
+		player.DevEnableMouseLock = false
+	end)
+end
+Players.PlayerAdded:Connect(disableMouseLock)
+for _, player in Players:GetPlayers() do
+	disableMouseLock(player)
+end
 
 PlayerService.init()
 CharacterService.init()

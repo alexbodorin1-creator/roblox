@@ -20,7 +20,7 @@ export type Profile = {
 }
 
 -- Боевое состояние игрока, видимое клиенту.
-export type CombatStateName = "Idle" | "Blocking" | "Dashing" | "Stunned" | "Dead"
+export type CombatStateName = "Idle" | "Blocking" | "Dashing" | "Sprinting" | "Stunned" | "Dead"
 
 export type CombatStats = {
 	Health: number,
@@ -43,6 +43,7 @@ export type CombatEvent = {
 	targetName: string?,
 	reason: string?,
 	duration: number?,
+	direction: Vector3?, -- рывок (DashPerformed)
 }
 
 return {}

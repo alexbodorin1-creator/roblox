@@ -3,7 +3,9 @@
 -- Боевая сессия игрока: HP (через Humanoid), Stamina, флаги состояния
 -- (блок, рывок/i-frames, оглушение), таймеры комбо и кулдаунов.
 -- Живёт от появления персонажа до его смерти/удаления; при респавне создаётся заново.
--- Единственный писатель Humanoid.WalkSpeed во время боя (замедление блока/оглушения).
+-- Единственный писатель Humanoid.WalkSpeed во время боя (спринт, замедление блока/оглушения),
+-- скорость меняется плавно. Состояние Blocking/Sprinting/Stunned дублируется
+-- атрибутами на модели персонажа — так его видят все клиенты (для анимаций).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +18,7 @@ local Game = require(Config:WaitForChild("Game"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local STUN_WALKSPEED_MULTIPLIER = 0.3
+local Attr = Remotes.CharacterAttributes
 
 local SessionService = {}
 
@@ -47,6 +50,11 @@ local function newSession(player: Player, character: Model, humanoid: Humanoid)
 		stunnedUntil = 0,
 		nextDashAt = 0,
 
+		-- LeftShift зажат (намерение клиента); переживает респавн, клиент не шлёт его заново.
+		sprintHeld = if sessions[player] then sessions[player].sprintHeld else false,
+		sprinting = false, -- спринт реально активен (решает сервер)
+		currentSpeed = nil, -- сглаженная WalkSpeed
+
 		comboIndex = 0, -- номер последнего выполненного удара (0 = комбо не начато)
 		nextAttackAt = 0, -- раньше этого момента новый удар нельзя
 		comboExpiresAt = 0, -- после этого момента комбо сбрасывается на 1
@@ -70,6 +78,9 @@ function SessionService.getState(session): string
 	end
 	if session.blocking then
 		return "Blocking"
+	end
+	if session.sprinting then
+		return "Sprinting"
 	end
 	return "Idle"
 end
@@ -146,6 +157,31 @@ function SessionService.setBlocking(session, isBlocking: boolean)
 	session.dirty = true
 end
 
+function SessionService.setSprintHeld(session, isHeld: boolean)
+	session.sprintHeld = isHeld
+end
+
+-- Может ли спринт быть активным прямо сейчас.
+local function canSprint(session, t: number): boolean
+	if not session.sprintHeld or session.blocking then
+		return false
+	end
+	if t < session.stunnedUntil or t < session.dashingUntil or t < session.nextAttackAt then
+		return false
+	end
+	local root = session.root
+	if not root then
+		return false
+	end
+	local v = root.AssemblyLinearVelocity
+	if Vector3.new(v.X, 0, v.Z).Magnitude < Combat.Sprint.MinMoveSpeed then
+		return false
+	end
+	-- Гистерезис: продолжать можно до нуля, начинать — только с запасом.
+	local need = if session.sprinting then 0.01 else Combat.Sprint.MinStaminaToStart
+	return session.stamina >= need
+end
+
 function SessionService.stun(session, duration: number)
 	session.stunnedUntil = math.max(session.stunnedUntil, now() + duration)
 	SessionService.setBlocking(session, false)
@@ -186,21 +222,41 @@ function SessionService.sync(session)
 	session.lastSyncAt = now()
 end
 
-local function updateWalkSpeed(session)
+local function updateWalkSpeed(session, dt: number)
 	local humanoid = session.humanoid
 	if not humanoid or humanoid.Health <= 0 then
 		return
 	end
 	local base = humanoid:GetAttribute("WalkSpeed") or Game.BaseWalkSpeed
-	local speed = base
+	local target = base
+	if session.sprinting then
+		target = base + (Combat.Sprint.WalkSpeed - Game.BaseWalkSpeed)
+	end
 	if session.blocking then
-		speed *= Combat.Block.WalkSpeedMultiplier
+		target *= Combat.Block.WalkSpeedMultiplier
 	end
 	if SessionService.isStunned(session) then
-		speed *= STUN_WALKSPEED_MULTIPLIER
+		target *= STUN_WALKSPEED_MULTIPLIER
 	end
-	if math.abs(humanoid.WalkSpeed - speed) > 0.01 then
-		humanoid.WalkSpeed = speed
+
+	-- Экспоненциальное сглаживание: разгон мягче, торможение резче.
+	local current = session.currentSpeed or target
+	local rate = if target > current then Combat.Sprint.Acceleration else Combat.Sprint.Deceleration
+	current += (target - current) * (1 - math.exp(-rate * dt))
+	if math.abs(current - target) < 0.05 then
+		current = target
+	end
+	session.currentSpeed = current
+
+	if math.abs(humanoid.WalkSpeed - current) > 0.01 then
+		humanoid.WalkSpeed = current
+	end
+end
+
+local function setAttribute(session, name: string, value: boolean)
+	local character = session.character
+	if character and character:GetAttribute(name) ~= value then
+		character:SetAttribute(name, value)
 	end
 end
 
@@ -208,6 +264,14 @@ local function step(dt: number)
 	local t = now()
 	for _, session in sessions do
 		local alive = session.humanoid and session.humanoid.Health > 0
+
+		-- Спринт: решает сервер, тратит стамину каждую секунду бега.
+		session.sprinting = alive and canSprint(session, t)
+		if session.sprinting then
+			session.stamina = math.max(session.stamina - Combat.Sprint.StaminaPerSecond * dt, 0)
+			session.lastStaminaSpend = t
+			session.dirty = true
+		end
 
 		-- Регенерация стамины: не в блоке и спустя задержку после траты.
 		if
@@ -232,7 +296,11 @@ local function step(dt: number)
 			session.dirty = true
 		end
 
-		updateWalkSpeed(session)
+		updateWalkSpeed(session, dt)
+
+		setAttribute(session, Attr.Blocking, session.blocking)
+		setAttribute(session, Attr.Sprinting, session.sprinting)
+		setAttribute(session, Attr.Stunned, t < session.stunnedUntil)
 
 		if session.dirty and t - session.lastSyncAt >= Combat.Network.StatsSyncInterval then
 			SessionService.sync(session)

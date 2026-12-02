@@ -1,6 +1,11 @@
 --!nonstrict
 
--- Процедурные анимации персонажей и меча (R15 и R6), без внешних Animation-ассетов.
+-- Процедурные анимации персонажей и меча (R15 и R6) + ассетные удары игроков.
+--
+-- Ассетные клипы (AnimationsConfig.AssetClips, например Slash1 = Sword_Slash1): у игроков
+-- с R15 удар играет Animation через Animator (трек реплицируется сам), а процедурка на время
+-- трека отдаёт ему суставы по track.WeightCurrent. Мобы, R6 и незагрузившийся ассет —
+-- процедурный клип с тем же именем.
 --
 -- Как это работает:
 --  * У каждого персонажа (свой, чужие игроки, мобы) находятся суставы тела:
@@ -254,6 +259,12 @@ local function unregister(model: Model)
 	if rig.trail then
 		rig.trail.Enabled = false
 	end
+	if rig.assetTracks then
+		for _, track in rig.assetTracks do
+			track:Stop(0)
+		end
+	end
+	rig.loopTrack, rig.loopName = nil, nil
 end
 
 -- Оружие владельца рига (атрибут WeaponId от сервера), иначе базовое.
@@ -347,13 +358,150 @@ local function register(model: Model, owner: Player?, isEnemy: boolean)
 	if not isEnemy then
 		spawnFallbackSword(rig)
 	end
+	-- Заранее грузим ассетные удары своего персонажа, чтобы первый удар не ушёл в запасной клип.
+	if rig.isLocal and isR15 then
+		task.spawn(function()
+			local all = {}
+			for clipName, def in Anim.AssetClips do
+				all[clipName] = def
+			end
+			for loopName, def in Anim.AssetLoops do
+				all["Loop_" .. loopName] = def
+			end
+			for clipName, def in all do
+				local track = AnimationController.preloadAsset(rig, clipName, def)
+				if track then
+					local deadline = os.clock() + 10
+					while track.Length <= 0 and os.clock() < deadline and rigs[model] == rig do
+						task.wait(0.2)
+					end
+					if track.Length <= 0 then
+						warn(("[Анимации] ассет %s (%s) не загрузился — используется процедурный клип"):format(clipName, def.AnimationId))
+					end
+				end
+			end
+		end)
+	end
 end
 
 ---------------------------------------------------------------------------
 -- Клипы
 ---------------------------------------------------------------------------
 
--- Запустить клип на персонаже. opts: { combo, direction }
+-- Ассетные клипы (Animation через Animator), см. AnimationsConfig.AssetClips.
+local assetJointSets = {}
+for name, def in Anim.AssetClips do
+	local set = {}
+	for _, joint in def.Joints do
+		set[joint] = true
+	end
+	assetJointSets[name] = set
+end
+
+local function animatorOf(rig): Animator?
+	return rig.humanoid:FindFirstChildOfClass("Animator")
+end
+
+-- Трек ассета для своего персонажа (грузится один раз на риг). def — AssetClip или AssetLoop.
+local function loadAssetTrack(rig, clipName: string, def: { AnimationId: string }): AnimationTrack?
+	rig.assetTracks = rig.assetTracks or {}
+	local track = rig.assetTracks[clipName]
+	if track then
+		return track
+	end
+	local animator = animatorOf(rig)
+	if not animator then
+		return nil
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = def.AnimationId
+	local ok, result = pcall(function()
+		return animator:LoadAnimation(animation)
+	end)
+	if not ok then
+		warn(("[Анимации] не удалось загрузить %s (%s): %s"):format(clipName, def.AnimationId, tostring(result)))
+		return nil
+	end
+	rig.assetTracks[clipName] = result
+	return result
+end
+AnimationController.preloadAsset = loadAssetTrack
+
+-- Реплицированный трек чужого игрока с нужным AnimationId.
+local function findPlayingTrack(rig, animationId: string): AnimationTrack?
+	local animator = animatorOf(rig)
+	if not animator then
+		return nil
+	end
+	for _, track in animator:GetPlayingAnimationTracks() do
+		local animation = track.Animation
+		if animation and animation.AnimationId == animationId then
+			return track
+		end
+	end
+	return nil
+end
+
+local function stopAsset(rig, fade: number)
+	local asset = rig.asset
+	if not asset then
+		return
+	end
+	rig.asset = nil
+	if rig.isLocal and asset.track and asset.track.IsPlaying then
+		asset.track:Stop(fade)
+	end
+	if rig.trail and rig.trailOn then
+		rig.trail.Enabled = false
+		rig.trailOn = false
+	end
+end
+
+-- Свой персонаж — запускаем трек (он реплицируется сам). Чужой — ждём реплицированный трек.
+-- false → ассет недоступен, играть процедурный клип.
+local function startAsset(rig, clipName: string, def, trailColor: Color3?, opts): boolean
+	if rig.isEnemy or not rig.isR15 then
+		return false
+	end
+	local asset = {
+		name = clipName,
+		def = def,
+		joints = assetJointSets[clipName],
+		trailColor = trailColor,
+		opts = opts,
+		token = {},
+	}
+	if rig.isLocal then
+		local track = loadAssetTrack(rig, clipName, def)
+		-- Length = 0 → ассет ещё не загрузился (или нет доступа): этот удар процедурный.
+		if not track or track.Length <= 0 then
+			return false
+		end
+		stopAsset(rig, def.FadeIn)
+		track:Play(def.FadeIn, 1, def.Speed)
+		track.TimePosition = math.min(def.StartTime, track.Length)
+		asset.track = track
+		local token = asset.token
+		local playTime = math.max((track.Length - def.StartTime) / def.Speed - def.FadeOut, 0)
+		task.delay(playTime, function()
+			if rig.asset and rig.asset.token == token and track.IsPlaying then
+				track:Stop(def.FadeOut)
+			end
+		end)
+	else
+		stopAsset(rig, def.FadeIn)
+		asset.waitUntil = os.clock() + Anim.AssetRemoteWait
+	end
+	rig.clip = nil
+	if rig.trail and rig.trailOn then
+		rig.trail.Enabled = false
+		rig.trailOn = false
+	end
+	rig.asset = asset
+	return true
+end
+
+-- Запустить клип на персонаже. opts: { combo, direction, procedural }
 function AnimationController.play(model: Model?, clipName: string, opts)
 	local rig = model and rigs[model]
 	local clip = Anim.Clips[clipName]
@@ -362,6 +510,21 @@ function AnimationController.play(model: Model?, clipName: string, opts)
 	end
 	opts = opts or {}
 
+	local trailColor = nil
+	if rig.isEnemy then
+		trailColor = Anim.EnemyTrailColor
+	elseif opts.combo then
+		local weapon = weaponOf(rig)
+		trailColor = if opts.combo >= #weapon.Combo then weapon.FinisherTrailColor else weapon.TrailColor
+	end
+
+	local assetDef = Anim.AssetClips[clipName]
+	if assetDef and not opts.procedural and startAsset(rig, clipName, assetDef, trailColor, opts) then
+		return
+	end
+	-- Любой процедурный клип прерывает ассетный.
+	stopAsset(rig, 0.08)
+
 	local extra = nil
 	if clipName == "Dash" and opts.direction then
 		-- Наклон корпуса в сторону рывка в локальных осях персонажа.
@@ -369,14 +532,6 @@ function AnimationController.play(model: Model?, clipName: string, opts)
 		local forward = -dir.Z
 		local side = dir.X
 		extra = { Root = Vector3.new(-Anim.Dash.LeanForward * forward, 0, -Anim.Dash.LeanSide * side) }
-	end
-
-	local trailColor = nil
-	if rig.isEnemy then
-		trailColor = Anim.EnemyTrailColor
-	elseif opts.combo then
-		local weapon = weaponOf(rig)
-		trailColor = if opts.combo >= #weapon.Combo then weapon.FinisherTrailColor else weapon.TrailColor
 	end
 
 	if rig.trail and rig.trailOn then
@@ -452,6 +607,95 @@ local function readStates(rig)
 	}
 end
 
+---------------------------------------------------------------------------
+-- Зацикленные ассеты базовых состояний (AnimationsConfig.AssetLoops)
+---------------------------------------------------------------------------
+
+local loopIds = {}
+for _, def in Anim.AssetLoops do
+	loopIds[def.AnimationId] = true
+end
+
+local GROUNDED = {
+	[Enum.HumanoidStateType.Running] = true,
+	[Enum.HumanoidStateType.RunningNoPhysics] = true,
+	[Enum.HumanoidStateType.Landed] = true,
+}
+
+local function horizontalSpeed(rig): number
+	local v = rig.root.AssemblyLinearVelocity
+	return Vector3.new(v.X, 0, v.Z).Magnitude
+end
+
+-- Какой цикл должен звучать сейчас (nil — никакой).
+local function desiredLoop(rig, states): string?
+	if states.Stagger or not GROUNDED[rig.humanoid:GetState()] then
+		return nil
+	end
+	local moving = rig.humanoid.MoveDirection.Magnitude > 0.05 and horizontalSpeed(rig) > Anim.RunLoop.MoveThreshold
+	if states.Block then
+		return if moving then nil else "Block"
+	end
+	return if moving then "Run" else "Idle"
+end
+
+-- Ведёт циклы своего персонажа; возвращает суммарный вес звучащих циклов (0..1).
+-- У чужих игроков циклы приходят репликацией — только меряем их вес.
+local function updateLoops(rig, states): number
+	if rig.isEnemy or not rig.isR15 then
+		return 0
+	end
+	if not rig.isLocal then
+		local animator = animatorOf(rig)
+		if not animator then
+			return 0
+		end
+		local total = 0
+		for _, track in animator:GetPlayingAnimationTracks() do
+			local animation = track.Animation
+			if animation and loopIds[animation.AnimationId] then
+				total += track.WeightCurrent
+			end
+		end
+		return math.min(total, 1)
+	end
+
+	local loops = Anim.AssetLoops
+	local want = desiredLoop(rig, states)
+	if want ~= rig.loopName then
+		if rig.loopTrack then
+			local fade = if want then loops[want].FadeIn else loops[rig.loopName].FadeOut
+			rig.loopTrack:Stop(fade)
+		end
+		rig.loopTrack, rig.loopName = nil, nil
+		if want then
+			local def = loops[want]
+			local track = loadAssetTrack(rig, "Loop_" .. want, def)
+			-- Не загрузился — пробуем на следующем кадре, пока работает процедурная поза.
+			if track and track.Length > 0 then
+				track.Looped = true
+				track:Play(def.FadeIn, 1, 1)
+				rig.loopTrack, rig.loopName = track, want
+			end
+		end
+	end
+	if rig.loopName == "Run" and rig.loopTrack then
+		local cfg = Anim.RunLoop
+		rig.loopTrack:AdjustSpeed(math.clamp(horizontalSpeed(rig) / cfg.RefSpeed, cfg.MinSpeed, cfg.MaxSpeed))
+	end
+
+	local total = 0
+	if rig.assetTracks then
+		for name in loops do
+			local track = rig.assetTracks["Loop_" .. name]
+			if track and track.IsPlaying then
+				total += track.WeightCurrent
+			end
+		end
+	end
+	return math.min(total, 1)
+end
+
 local function setTrail(rig, on: boolean, color: Color3?)
 	local trail = rig.trail
 	if not trail then
@@ -513,6 +757,15 @@ local function updateRig(rig, dt: number, now: number)
 	pose.LShoulder = (pose.LShoulder or ZERO) + Vector3.new(b * breath.Shoulders, 0, 0)
 	pose.Grip = (pose.Grip or ZERO) + Vector3.new(b * breath.Grip, 0, 0)
 
+	-- 3b. Зацикленный ассет (стойка / бег / блок) вытесняет процедурную базу по весу трека.
+	local loopW = updateLoops(rig, states)
+	local baseK = 1 - loopW
+	if loopW > 0 then
+		for joint, value in pose do
+			pose[joint] = value * baseK
+		end
+	end
+
 	-- 4. Клип поверх базы.
 	local clipW = 0
 	local clipSet = nil
@@ -543,6 +796,43 @@ local function updateRig(rig, dt: number, now: number)
 		end
 	end
 
+	-- 4b. Ассетный клип (Animator): его суставы процедурка отдаёт по весу трека.
+	local assetW = 0
+	local assetSet = nil
+	local asset = rig.asset
+	if asset then
+		local track = asset.track
+		if not track then
+			-- Чужой игрок: ждём, пока реплицируется его трек.
+			track = findPlayingTrack(rig, asset.def.AnimationId)
+			if track then
+				asset.track = track
+			elseif now > asset.waitUntil then
+				-- Трек так и не пришёл (у владельца ассет не загрузился) — показываем процедурный.
+				rig.asset = nil
+				local opts = table.clone(asset.opts or {})
+				opts.procedural = true
+				AnimationController.play(rig.model, asset.name, opts)
+			end
+		end
+		if track and rig.asset == asset then
+			local weight = track.WeightCurrent
+			if weight > 0.001 then
+				assetW = math.clamp(weight, 0, 1)
+				assetSet = asset.joints
+				local t = track.TimePosition
+				setTrail(rig, track.IsPlaying and t >= asset.def.TrailStart and t <= asset.def.TrailEnd, asset.trailColor)
+			elseif not track.IsPlaying then
+				rig.asset = nil
+				setTrail(rig, false)
+			end
+		end
+	end
+	if assetW > 0 then
+		-- Хват меча — базовый (анимация сделана под клинок по −Z кисти).
+		pose.Grip = (pose.Grip or ZERO) * (1 - assetW)
+	end
+
 	-- 5. Применение к суставам.
 	local joints = rig.joints
 	if not rig.isR15 and pose.Waist then
@@ -554,26 +844,34 @@ local function updateRig(rig, dt: number, now: number)
 	for name, joint in joints do
 		local rot = pose[name] or ZERO
 		local offset = if name == "Root" then (pose.RootOffset or ZERO) else ZERO
+		-- Под ассетом: ни своей позы, ни приглушения Animator (иначе трек «съедается»).
+		local keep = if assetSet and assetSet[name] then 1 - assetW else 1
 
 		-- Приглушаем штатную анимацию там, где ведёт процедурка.
 		local suppress = 0
 		local inClip = clipSet ~= nil and clipSet[name] == true
 		if RIGHT_ARM[name] then
+			-- Базовые позы приглушают Animator только пока цикл-ассет не звучит (baseK).
 			suppress = math.max(
-				w.Stance * norm * override.RightArmInStance,
-				w.Sprint * norm * override.RightArmInSprint,
-				w.Block * norm * override.RightArmInBlock,
+				w.Stance * norm * override.RightArmInStance * baseK,
+				w.Sprint * norm * override.RightArmInSprint * baseK,
+				w.Block * norm * override.RightArmInBlock * baseK,
 				if inClip then clipW * override.ClipUpperBody else 0
 			)
 		elseif UPPER_BODY[name] then
 			suppress = math.max(
-				if name == "LShoulder" or name == "LElbow" then w.Block * norm else 0,
+				if name == "LShoulder" or name == "LElbow" then w.Block * norm * baseK else 0,
 				if inClip then clipW * override.ClipUpperBody else 0
 			)
 		elseif LEGS[name] and inClip then
 			suppress = clipW * override.ClipLegs
 		end
 
+		if keep < 1 then
+			rot *= keep
+			offset *= keep
+			suppress *= keep
+		end
 		applyJoint(joint, rot, offset, suppress)
 	end
 

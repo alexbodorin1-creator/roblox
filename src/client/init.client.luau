@@ -26,6 +26,11 @@ VFXController.init(CombatClient, CameraController)
 InputController.init(CombatClient, CameraController)
 ShopController.init(CombatClient, CameraController)
 
+-- Цикл суток (Config/DayNight): отдельным потоком, ждёт мир и не задерживает бой/HUD.
+task.spawn(function()
+	require(script.DayNightController).init()
+end)
+
 -- Отладочные логи данных игрока (статы/инвентарь пока без UI).
 
 Remotes.get(Remotes.Names.StatsChanged).OnClientEvent:Connect(function(values)

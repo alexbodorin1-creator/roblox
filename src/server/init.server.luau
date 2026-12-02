@@ -42,6 +42,9 @@ if not okMaterials then
 	warn("[Башня] материалы сцены не применены: " .. tostring(materialsErr))
 end
 
+-- Свет, атмосфера, цвета рельефа и листвы (Config/Visuals).
+require(ReplicatedStorage.Shared.Util.VisualsApplier).init()
+
 PlayerService.init()
 CharacterService.init()
 ProgressService.init()
@@ -53,3 +56,13 @@ CombatService.init()
 ShopService.init()
 
 print("[Башня] серверные системы запущены (игрок, бой, PvP, экономика, мобы, магазин, лут, опыт)")
+
+-- Пак моделей города (Config/TownPack): если в плейсе он не запечён или устарел — собрать.
+task.spawn(function()
+	local ok, result = pcall(function()
+		return require(script.Tools.TownBuilder).ensure()
+	end)
+	if not ok then
+		warn("[Город] автосборка не удалась: " .. tostring(result))
+	end
+end)

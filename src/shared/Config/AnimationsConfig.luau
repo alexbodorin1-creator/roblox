@@ -396,6 +396,107 @@ AnimationsConfig.Clips = {
 -- Какой клип играет каждый удар комбо.
 AnimationsConfig.ComboClips = { "Slash1", "Slash2", "Slash3" }
 
+---------------------------------------------------------------------------
+-- Ассетные анимации (KeyframeSequence, опубликованные в Roblox)
+---------------------------------------------------------------------------
+-- Если для имени клипа есть запись здесь, у персонажей игроков с R15 вместо процедурного
+-- клипа играет Animation-ассет через Animator. Процедурный клип с тем же именем остаётся
+-- запасным: для мобов, R6 и если ассет не загрузился.
+-- Пока трек звучит, процедурка уступает ему суставы из Joints (по track.WeightCurrent),
+-- а хват меча (Grip) возвращается в базовый: под него анимация и делалась.
+
+export type AssetClip = {
+	AnimationId: string,
+	Speed: number, -- множитель скорости проигрывания
+	StartTime: number, -- с какой секунды трека начинать (пропуск медленного начала замаха)
+	FadeIn: number,
+	FadeOut: number, -- плавный выход в конце трека
+	TrailStart: number, -- окно следа клинка во ВРЕМЕНИ ТРЕКА (секунды ассета)
+	TrailEnd: number,
+	Joints: { string }, -- суставы, которые ведёт ассет
+}
+
+AnimationsConfig.AssetClips = {
+	-- Sword_Slash1 (0.85 с): контакт ≈ 0.30 с трека → ≈ 0.11 с после клика при Speed 1.6.
+	Slash1 = {
+		AnimationId = "rbxassetid://112797543148672",
+		Speed = 1.6,
+		StartTime = 0.12,
+		FadeIn = 0.05,
+		FadeOut = 0.15,
+		TrailStart = 0.2,
+		TrailEnd = 0.45,
+		Joints = { "Root", "Waist", "Neck", "RShoulder", "RElbow", "RWrist" },
+	} :: AssetClip,
+	-- Sword_Slash2 (1.1 с): старт с замаха у левого плеча, рез ≈ 0.42 с трека → ≈ 0.15 с после клика.
+	-- Длинный дожим доигрывается, если следующий клик не прервёт его.
+	Slash2 = {
+		AnimationId = "rbxassetid://72674872644200",
+		Speed = 1.3,
+		StartTime = 0.22,
+		FadeIn = 0.06,
+		FadeOut = 0.2,
+		TrailStart = 0.34,
+		TrailEnd = 0.66,
+		Joints = { "Root", "Waist", "Neck", "RShoulder", "RElbow", "RWrist", "LShoulder", "LElbow", "RHip", "LHip", "RKnee", "LKnee" },
+	} :: AssetClip,
+	-- Sword_Slash3 (0.95 с, финишер): удар сверху ≈ 0.49 с трека → ≈ 0.28 с после клика.
+	Slash3 = {
+		AnimationId = "rbxassetid://133779155775017",
+		Speed = 1.3,
+		StartTime = 0.12,
+		FadeIn = 0.06,
+		FadeOut = 0.2,
+		TrailStart = 0.36,
+		TrailEnd = 0.56,
+		Joints = { "Root", "Waist", "Neck", "RShoulder", "RElbow", "RWrist", "LShoulder", "LElbow", "RHip", "LHip", "RKnee", "LKnee" },
+	} :: AssetClip,
+	-- Dash (0.55 с): руки назад, группировка, выход в стойку. След клинка не нужен (окно пустое).
+	-- Наклон по направлению рывка — только у процедурного запасного клипа: ассет снят «вперёд».
+	Dash = {
+		AnimationId = "rbxassetid://72281739926531",
+		Speed = 1.1,
+		StartTime = 0,
+		FadeIn = 0.04,
+		FadeOut = 0.15,
+		TrailStart = 1,
+		TrailEnd = 0,
+		Joints = { "Root", "Waist", "Neck", "RShoulder", "RElbow", "RWrist", "LShoulder", "LElbow", "RHip", "LHip", "RKnee", "LKnee" },
+	} :: AssetClip,
+} :: { [string]: AssetClip }
+
+-- Зацикленные ассеты базовых состояний (только свой R15-персонаж запускает их, остальным
+-- они приходят репликацией). Пока цикл звучит, процедурная базовая поза (Stance/Sprint/Block)
+-- уступает ему по весу трека; разовые клипы (удары, рывок, парирование) идут поверх.
+--   Idle  — стоим на земле (Sword_Idle, приоритет Idle — выше штатного idle);
+--   Run   — идём/бежим по земле (Sword_Run, Movement — перекрывает штатный бег), скорость
+--           трека подстраивается под реальную скорость;
+--   Block — блок на месте (Block_Idle, Action2). В блоке на ходу цикла нет: процедурная поза
+--           блока поверх штатной ходьбы, чтобы ноги не скользили.
+-- В воздухе, в оглушении, сидя и т.п. циклы выключены (штатные прыжок/падение).
+export type AssetLoop = {
+	AnimationId: string,
+	FadeIn: number,
+	FadeOut: number,
+}
+
+AnimationsConfig.AssetLoops = {
+	Idle = { AnimationId = "rbxassetid://111759303804856", FadeIn = 0.3, FadeOut = 0.2 } :: AssetLoop,
+	Run = { AnimationId = "rbxassetid://94663178715092", FadeIn = 0.15, FadeOut = 0.2 } :: AssetLoop,
+	Block = { AnimationId = "rbxassetid://113221343074782", FadeIn = 0.08, FadeOut = 0.12 } :: AssetLoop,
+} :: { [string]: AssetLoop }
+
+AnimationsConfig.RunLoop = {
+	RefSpeed = 18, -- при этой скорости (стад/с) Sword_Run играет с Speed 1
+	MinSpeed = 0.8,
+	MaxSpeed = 1.5,
+	MoveThreshold = 2, -- ниже этой горизонтальной скорости считаем, что стоим
+}
+
+-- Сколько ждать на чужом клиенте, пока реплицируется трек игрока, прежде чем
+-- показать процедурный клип вместо него.
+AnimationsConfig.AssetRemoteWait = 0.25
+
 -- Наклон корпуса при рывке (градусы на единицу направления в локальных осях персонажа).
 AnimationsConfig.Dash = {
 	LeanForward = 24, -- рывок вперёд → наклон вперёд, назад → откидывается

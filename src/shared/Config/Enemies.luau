@@ -27,6 +27,7 @@ export type Enemy = {
 	RespawnTime: number,
 	MoneyReward: number, -- Col каждому, кто нанёс урон
 	Stationary: boolean, -- true = стоит на месте, только поворачивается
+	Unarmed: boolean?, -- true = без меча в руках (манекены)
 	BodyColor: Color3,
 }
 
@@ -61,6 +62,37 @@ local list: { [string]: Enemy } = {
 		MoneyReward = 40,
 		Stationary = false,
 		BodyColor = Color3.fromRGB(120, 70, 60),
+	},
+
+	-- Манекен у ворот города: не ходит и не бьёт, просто держит удары (проверка урона/комбо).
+	-- Наград нет (MoneyReward 0, нет таблицы в Config/Loot), после «смерти» сразу встаёт.
+	PracticeDummy = {
+		Id = "PracticeDummy",
+		DisplayName = "Practice Dummy",
+		MaxHealth = 5000,
+		WalkSpeed = 0,
+		AggroRange = 0,
+		LeashRange = 1000,
+		AggroMemory = 3,
+		RetargetInterval = 1,
+		PatrolRadius = 0,
+		PatrolWaitMin = 2,
+		PatrolWaitMax = 4,
+		AttackDamage = 0,
+		AttackRange = 0,
+		AttackAngle = 0,
+		AttackCooldown = 999,
+		TelegraphTime = 0,
+		RecoverTime = 0,
+		MaxPoise = 80,
+		PoiseRegenPerSecond = 20,
+		StaggerDuration = 1.2,
+		StaggerDamageMultiplier = 1,
+		RespawnTime = 2,
+		MoneyReward = 0,
+		Stationary = true,
+		Unarmed = true,
+		BodyColor = Color3.fromRGB(206, 172, 112),
 	},
 
 	-- Быстрый слабый моб для групповых стычек: патрулирует и нападает стаей.
@@ -101,6 +133,9 @@ Enemies.List = list
 Enemies.SpawnPointsPath = { "World", "Spawns", "Enemies" }
 Enemies.AutoSpawn = {
 	{ Id = "TrainingDummy", Name = "TrainingDummy", Spawn = "Enemy_1", Offset = Vector3.new(0, 0, -20) },
+	-- манекены у главных ворот (точки ставит Tools/HubBuilder по Config/Hub.Glade)
+	{ Id = "PracticeDummy", Name = "PracticeDummy_1", Spawn = "Dummy_1", Offset = Vector3.new(-12, 0, -100) },
+	{ Id = "PracticeDummy", Name = "PracticeDummy_2", Spawn = "Dummy_2", Offset = Vector3.new(12, 0, -100) },
 	{ Id = "KoboldScout", Name = "KoboldScout_1", Spawn = "Enemy_2", Offset = Vector3.new(-14, 0, -30) },
 	-- Группа: три кобольда рядом друг с другом
 	{ Id = "KoboldScout", Name = "KoboldScout_2", Spawn = "Enemy_3", Offset = Vector3.new(14, 0, -30) },

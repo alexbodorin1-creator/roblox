@@ -282,7 +282,9 @@ function register(model: Model, config, spawnCFrame: CFrame, template: Model)
 	enemy.highlight = highlight
 
 	buildBillboard(enemy)
-	SwordBuilder.equip(model, ENEMY_TRAIL_COLOR)
+	if not config.Unarmed then
+		SwordBuilder.equip(model, ENEMY_TRAIL_COLOR)
+	end
 
 	humanoid.HealthChanged:Connect(function()
 		updateBar(enemy)

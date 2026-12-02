@@ -17,7 +17,8 @@ function DayNightController.init()
 	end
 
 	local world = workspace:WaitForChild("World", 30)
-	local sets, byKey = { Lamps = {}, Windows = {}, Fires = {} }, {}
+	local lastGlow = -1 -- −1: свечение нужно применить заново (новые детали)
+	local sets, byKey = { Lamps = {}, Windows = {}, Fires = {}, Shells = {} }, {}
 	if world then
 		sets, byKey = DayNightLighting.collect(cfg, world)
 		-- детали, появившиеся позже (стрим, пересборка города), подхватываем по мере появления
@@ -25,7 +26,10 @@ function DayNightController.init()
 			if d:IsA("BasePart") then
 				local group = byKey[d:GetAttribute("MaterialKey")]
 				if group then
-					task.defer(DayNightLighting.register, sets, group, d)
+					task.defer(function()
+						DayNightLighting.register(sets, group, d)
+						lastGlow = -1 -- подгрузилась деталь посреди ночи — сразу включить ей свечение
+					end)
 				end
 			end
 		end)
@@ -44,7 +48,6 @@ function DayNightController.init()
 
 	local lightStep, glowStep = 1 / cfg.UpdateHz, 1 / cfg.LightsHz
 	local lightAcc, glowAcc = math.huge, math.huge
-	local lastGlow = -1
 	RunService.Heartbeat:Connect(function(dt)
 		lightAcc += dt
 		glowAcc += dt

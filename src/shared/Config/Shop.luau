@@ -39,6 +39,9 @@ local Shop = {}
 Shop.StallTag = "ShopStall" -- тег CollectionService на якоре ларька (BasePart)
 Shop.ShopIdAttribute = "ShopId"
 Shop.PromptName = "ShopPrompt"
+Shop.PromptAction = "Открыть лавку" -- текст ProximityPrompt ([E] / тап)
+Shop.MerchantTag = "ShopMerchant" -- тег на модели NPC-торговца: idle-анимация и взгляд на игрока (ShopService)
+Shop.MerchantLookDistance = 18 -- торговец поворачивает голову к ближайшему игроку в этом радиусе
 Shop.PromptDistance = 10 -- MaxActivationDistance подсказки
 Shop.MaxDistance = 16 -- сервер: покупка только в этом радиусе от якоря
 Shop.CloseDistance = 20 -- клиент: окно закрывается, если отойти дальше
@@ -51,23 +54,35 @@ Shop.RequestInterval = 0.12 -- анти-спам запросов, сек
 
 Shop.Stalls = {
 	TownMerchant = {
-		Title = "ОРУЖЕЙНАЯ ЛАВКА",
+		Title = "ОРУЖЕЙНАЯ ЛАВКА", -- подпись ProximityPrompt
+		Banner = "ЛАВКА", -- короткий заголовок на ленте окна
 		Subtitle = "Город Начал · оружие, снаряжение, зелья",
 	},
 }
 
+-- Вкладки окна (макет Figma «Башня — UI магазина»). Subtitle — подпись над сеткой.
+-- Материалы (Misc) показываются во вкладке «Расходники» отдельной секцией.
 Shop.Categories = {
-	{ Id = "Weapons", Title = "Оружие" },
-	{ Id = "Gear", Title = "Снаряжение" },
-	{ Id = "Consumables", Title = "Расходники" },
-	{ Id = "Misc", Title = "Разное" },
+	{ Id = "Weapons", Title = "Мечи", Subtitle = "Одноручные клинки" },
+	{ Id = "Gear", Title = "Снаряжение", Subtitle = "Артефакты · надеваются сразу" },
+	{ Id = "Consumables", Title = "Расходники", Subtitle = "Зелья и материалы", Include = { "Misc" } },
 }
 
+-- Редкость: только тонкая рамка/бейдж, без заливки карточки.
 Shop.RarityColors = {
-	Common = Color3.fromRGB(205, 212, 222),
-	Uncommon = Color3.fromRGB(116, 222, 140),
-	Rare = Color3.fromRGB(104, 172, 255),
-	Epic = Color3.fromRGB(196, 128, 255),
+	Common = Color3.fromRGB(122, 130, 150), -- #7A8296
+	Uncommon = Color3.fromRGB(111, 167, 127), -- #6FA77F
+	Rare = Color3.fromRGB(74, 144, 226), -- #4A90E2
+	Epic = Color3.fromRGB(155, 89, 182), -- #9B59B6
+	Legendary = Color3.fromRGB(229, 169, 60), -- #E5A93C
+}
+-- Подписи бейджей — сразу заглавными (string.upper в Luau не переводит кириллицу).
+Shop.RarityNames = {
+	Common = "ОБЫЧНЫЙ",
+	Uncommon = "НЕОБЫЧНЫЙ",
+	Rare = "РЕДКИЙ",
+	Epic = "ЭПИЧЕСКИЙ",
+	Legendary = "ЛЕГЕНДАРНЫЙ",
 }
 
 Shop.Items = {

@@ -371,6 +371,14 @@ local function build()
 		Parent = lootFrame,
 	})
 
+	-- HUD (HP, COL, PVP) никогда не перехватывает обзор: ни одного Modal-элемента, фон не ловит ввод.
+	for _, d in gui:GetDescendants() do
+		if d:IsA("GuiButton") then
+			d.Modal = false
+		elseif d:IsA("Frame") or d:IsA("ImageLabel") or d:IsA("TextLabel") then
+			d.Active = false
+		end
+	end
 	gui.Parent = player:WaitForChild("PlayerGui")
 	ui.gui = gui
 end
@@ -635,7 +643,7 @@ local function render(dt: number)
 		ui.state.Text = ""
 	end
 
-	ui.crosshair.Visible = CameraController ~= nil and CameraController.isShiftLock()
+	ui.crosshair.Visible = CameraController ~= nil and CameraController.isShiftLock() and not CameraController.isCursorReleased()
 
 	-- Money: плавная «прокрутка» к новому балансу.
 	local diff = money.target - money.shown

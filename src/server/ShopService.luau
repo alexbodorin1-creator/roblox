@@ -12,6 +12,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -312,7 +313,7 @@ local function setupAnchor(anchor: Instance)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = Shop.PromptName
-	prompt.ActionText = "Торговать"
+	prompt.ActionText = Shop.PromptAction
 	prompt.ObjectText = stall.Title
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
@@ -323,6 +324,63 @@ local function setupAnchor(anchor: Instance)
 	prompt.Parent = anchor
 end
 
+-- NPC-торговец: стандартная idle-анимация + голова плавно поворачивается к ближайшему игроку.
+local function setupMerchant(model: Instance)
+	if not model:IsA("Model") or model:GetAttribute("MerchantReady") then
+		return
+	end
+	model:SetAttribute("MerchantReady", true)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	local id = model:GetAttribute("IdleAnimation")
+	if type(id) == "string" and id ~= "" then
+		local ok, err = pcall(function()
+			local anim = Instance.new("Animation")
+			anim.AnimationId = id
+			local track = animator:LoadAnimation(anim)
+			track.Looped = true
+			track.Priority = Enum.AnimationPriority.Idle
+			track:Play(0.3)
+		end)
+		if not ok then
+			warn("[Магазин] idle торговца не запущен: " .. tostring(err))
+		end
+	end
+
+	local head = model:FindFirstChild("Head")
+	local neck = head and head:FindFirstChild("Neck")
+	if not neck or not neck:IsA("Motor6D") then
+		return
+	end
+	local baseC0 = neck.C0
+	local info = TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+	task.spawn(function()
+		while model.Parent do
+			local target = baseC0
+			local best = Shop.MerchantLookDistance
+			for _, player in Players:GetPlayers() do
+				local root = rootOf(player)
+				local d = root and (root.Position - head.Position).Magnitude
+				if d and d < best then
+					best = d
+					-- угол на игрока в системе торса: только рысканье ±60° и лёгкий наклон
+					local torso = neck.Part0 :: BasePart
+					local rel = torso.CFrame:PointToObjectSpace(root.Position + Vector3.new(0, 1.5, 0))
+					local yaw = math.clamp(math.atan2(-rel.X, -rel.Z), -math.rad(60), math.rad(60))
+					local pitch = math.clamp(math.atan2(rel.Y - baseC0.Y, Vector2.new(rel.X, rel.Z).Magnitude), -0.3, 0.3)
+					target = baseC0 * CFrame.Angles(pitch, yaw, 0)
+				end
+			end
+			TweenService:Create(neck, info, { C0 = target }):Play()
+			task.wait(0.4)
+		end
+	end)
+end
+
 function ShopService.init()
 	Remotes.getFunction(Remotes.FunctionNames.ShopRequest).OnServerInvoke = onInvoke
 
@@ -330,6 +388,10 @@ function ShopService.init()
 		setupAnchor(anchor)
 	end
 	CollectionService:GetInstanceAddedSignal(Shop.StallTag):Connect(setupAnchor)
+	for _, merchant in CollectionService:GetTagged(Shop.MerchantTag) do
+		setupMerchant(merchant)
+	end
+	CollectionService:GetInstanceAddedSignal(Shop.MerchantTag):Connect(setupMerchant)
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastRequestAt[player] = nil

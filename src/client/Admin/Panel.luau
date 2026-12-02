@@ -74,6 +74,7 @@ function Panel.new(player, remote)
 		Parent = gui,
 	})
 	Theme.corner(panel, 16)
+	game:GetService("CollectionService"):AddTag(panel, "ReleaseCursor") -- курсор свободен, пока панель открыта
 
 	local panelStroke = Theme.stroke(panel, Theme.Colors.Stroke, 1)
 	local strokeGradient = Instance.new("UIGradient")

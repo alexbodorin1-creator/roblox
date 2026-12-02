@@ -75,6 +75,7 @@ function DayNightLighting.applyLighting(p, hour: number)
 	atm.Color = p.AtmColor
 	atm.Decay = p.AtmDecay
 	atm.Density = p.AtmDensity
+	atm.Offset = p.AtmOffset or atm.Offset
 	atm.Haze = p.AtmHaze
 	atm.Glare = p.AtmGlare
 	local cc = effect("ColorCorrectionEffect", "ColorCorrection")
@@ -97,7 +98,7 @@ function DayNightLighting.collect(cfg, root: Instance)
 			byKey[k] = group
 		end
 	end
-	local sets = { Lamps = {}, Windows = {}, Fires = {} }
+	local sets = { Lamps = {}, Windows = {}, Fires = {}, Shells = {} }
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") then
 			local group = byKey[d:GetAttribute("MaterialKey")]
@@ -133,11 +134,37 @@ function DayNightLighting.applyGlow(cfg, sets, f: number)
 	local lamp = g.Lamps
 	local ls = lerp(lamp.LightScale[1], lamp.LightScale[2], f)
 	local lampColor = lamp.DayColor:Lerp(lamp.NightColor, f)
+	local lampLit = lamp.NightMaterial ~= nil and f >= (lamp.Threshold or 0.3)
 	for _, e in sets.Lamps do
-		e.part.Color = lampColor
+		local p = e.part
+		p.Color = lampColor
+		if lamp.NightMaterial then
+			p.Material = if lampLit then lamp.NightMaterial else Enum.Material[p:GetAttribute("DN_Material")]
+			p.Transparency = if lampLit then 0 else (p:GetAttribute("DN_Transparency") or p.Transparency)
+		end
 		for _, l in e.lights do
 			l.Brightness = l:GetAttribute("DN_Brightness") * ls
 			l.Enabled = ls > 0.02
+		end
+	end
+	-- плафоны фонарей: ореол ночью
+	local shell = g.Shells
+	if shell and sets.Shells then
+		local lit = f >= shell.Threshold
+		local k = math.clamp((f - shell.Threshold) / (1 - shell.Threshold), 0, 1)
+		for _, e in sets.Shells do
+			local p = e.part
+			local baseColor = p:GetAttribute("DN_Color") :: Color3
+			local baseT = p:GetAttribute("DN_Transparency") or p.Transparency
+			if lit then
+				p.Material = shell.NightMaterial
+				p.Color = baseColor:Lerp(shell.NightColor, k)
+				p.Transparency = baseT + (shell.NightTransparency - baseT) * k
+			else
+				p.Material = Enum.Material[p:GetAttribute("DN_Material")]
+				p.Color = baseColor
+				p.Transparency = baseT
+			end
 		end
 	end
 	-- окна

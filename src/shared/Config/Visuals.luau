@@ -1,85 +1,98 @@
 --!strict
 
--- Графика стартовой локации: свет, атмосфера, цветокоррекция, цвета рельефа и листвы.
--- Применяет src/shared/Util/VisualsApplier.luau (на старте сервера и из Studio, см. коды_документация.md, раздел 17).
---
--- Идея кадра: позднее послеобеденное солнце (~16:20) с юго-запада — длинные объёмные тени
--- от домов и стен через улицы, тёплый свет и холодноватые тени, лёгкая дымка к дальним стенам
--- и горам. Контраст умеренный, насыщенность чуть ниже стандартной, чтобы зелень не «кислила».
+-- Графика: стартовый свет (до запуска цикла суток), пост-эффекты, листва, фонари и оптимизация.
+-- Стиль — чистая стилизованная аниме-RPG: цветные холодные тени без черноты, тёплый свет,
+-- спокойные пастельные материалы, выраженная воздушная перспектива.
+-- Применяют: Util/VisualsApplier (старт сервера и Studio) и Tools/LightingTuner (фонари, тени, коллизии).
+-- В игре время суток ведёт Config/DayNight — его пресеты перекрывают цвета Lighting/Atmosphere/CC.
 
 local Visuals = {}
 
--- Lighting.Technology из скрипта не меняется (только в окне Properties):
--- Lighting → Technology = Future. На слабых устройствах Roblox сам понижает качество.
+-- Lighting.Technology из скрипта не меняется (только в окне Properties): Lighting → Technology = Future.
 Visuals.Technology = "Future"
 
+local rgb = Color3.fromRGB
+
 Visuals.Lighting = {
-	ClockTime = 16.3, -- солнце ~25° над горизонтом: длинные тени, но кадр ещё дневной
+	ClockTime = 16.3,
 	GeographicLatitude = 38,
-	Brightness = 2.4,
-	ExposureCompensation = 0.05,
-	Ambient = Color3.fromRGB(70, 72, 84), -- внутренние/закрытые места: прохладная тень
-	OutdoorAmbient = Color3.fromRGB(122, 126, 140), -- тени на улице: голубоватые, не чёрные
-	ColorShift_Top = Color3.fromRGB(255, 226, 186), -- тёплый солнечный свет
-	ColorShift_Bottom = Color3.fromRGB(70, 78, 96), -- отражённый от земли: холодный
-	EnvironmentDiffuseScale = 0.55,
-	EnvironmentSpecularScale = 0.45,
+	Brightness = 2.5,
+	ExposureCompensation = 0,
+	Ambient = rgb(110, 120, 145), -- тени без черноты: холодно-голубые
+	OutdoorAmbient = rgb(135, 145, 170),
+	ColorShift_Top = rgb(255, 232, 198), -- тёплое солнце
+	ColorShift_Bottom = rgb(120, 138, 176), -- холодный отражённый снизу
+	EnvironmentDiffuseScale = 0.75,
+	EnvironmentSpecularScale = 0.55,
 	GlobalShadows = true,
-	ShadowSoftness = 0.18, -- чёткие тени читаются лучше в бою
+	ShadowSoftness = 0.2,
 	FogStart = 0,
-	FogEnd = 100000, -- туман отключён: глубину даёт Atmosphere
+	FogEnd = 100000, -- туман выключен: глубину даёт Atmosphere
 }
 
--- Дымка: город (до ~120 стад) почти чистый, стены и горы за ним уходят в тёплую голубизну.
+-- Воздушная перспектива: Offset 0.2 — ближний план чистый, дальние горы уходят в голубую дымку.
 Visuals.Atmosphere = {
-	Density = 0.27,
-	Offset = 0.06,
-	Color = Color3.fromRGB(199, 205, 214),
-	Decay = Color3.fromRGB(122, 138, 160),
-	Glare = 0.25,
-	Haze = 1.2,
+	Density = 0.3,
+	Offset = 0.2,
+	Color = rgb(200, 216, 236),
+	Decay = rgb(112, 108, 156),
+	Glare = 0.35,
+	Haze = 1.6,
 }
 
 Visuals.ColorCorrection = {
 	Enabled = true,
 	Brightness = 0,
-	Contrast = 0.1,
-	Saturation = -0.06,
-	TintColor = Color3.fromRGB(255, 249, 240),
+	Contrast = 0.08,
+	Saturation = 0.15, -- сочно, но без кислотности (палитра материалов сама приглушённая)
+	TintColor = rgb(255, 250, 244),
 }
 
-Visuals.Bloom = { Enabled = true, Intensity = 0.25, Size = 24, Threshold = 1.8 }
+-- Bloom умеренный: высокий порог — светятся только неон и солнце, белые стены не «горят».
+Visuals.Bloom = { Enabled = true, Intensity = 0.3, Size = 24, Threshold = 1.8 }
 Visuals.SunRays = { Enabled = true, Intensity = 0.04, Spread = 0.5 }
-Visuals.DepthOfField = { Enabled = false } -- мешает читать бой, держим выключенным
+Visuals.DepthOfField = { Enabled = false } -- мешает читать бой
 
 Visuals.Sky = { SunAngularSize = 14, MoonAngularSize = 11 }
 
--- Цвета материалов рельефа: приглушённая тёплая гамма под камень города (CityStone) и дерево.
+-- Террейна в плейсе больше нет (раздел 19) — цвета ниже действуют, только если его вернуть из бэкапа.
 Visuals.Terrain = {
-	Decoration = true, -- анимированная трава на Grass
+	Decoration = true,
 	Colors = {
-		Grass = Color3.fromRGB(104, 126, 64),
-		LeafyGrass = Color3.fromRGB(92, 118, 58),
-		Ground = Color3.fromRGB(128, 108, 82),
-		Mud = Color3.fromRGB(104, 90, 72),
-		Rock = Color3.fromRGB(118, 114, 106),
-		Slate = Color3.fromRGB(104, 102, 96),
-		Basalt = Color3.fromRGB(78, 76, 74),
-		Cobblestone = Color3.fromRGB(150, 140, 122),
-		Sand = Color3.fromRGB(196, 180, 144),
+		Grass = rgb(96, 128, 72),
+		LeafyGrass = rgb(92, 122, 66),
+		Ground = rgb(150, 124, 92),
+		Rock = rgb(124, 124, 132),
+		Cobblestone = rgb(206, 188, 154),
 	},
 }
 
--- Кроны деревьев (детали с MaterialKey = "Foliage"): три соседних оттенка вместо одного,
--- выбор по позиции детали — стабильно между запусками. Перекликаются с Grass/LeafyGrass.
+-- Кроны деревьев (MaterialKey = "Foliage"): соседние оливково-изумрудные оттенки, выбор по позиции.
 Visuals.Foliage = {
 	Key = "Foliage",
 	Palette = {
-		Color3.fromRGB(84, 112, 52),
-		Color3.fromRGB(98, 126, 58),
-		Color3.fromRGB(110, 128, 62),
-		Color3.fromRGB(76, 104, 56),
+		rgb(84, 122, 66),
+		rgb(96, 134, 72),
+		rgb(108, 138, 76),
+		rgb(78, 114, 70),
 	},
+}
+
+-- Фонари и оптимизация света (Tools/LightingTuner; вызывается в конце TownBuilder.build).
+Visuals.Lamps = {
+	GlowKey = "GlowWarm", -- сердцевина фонаря (Neon)
+	CoreScale = 0.72, -- сердцевина уменьшается, вокруг — стеклянный плафон исходного размера
+	ShellScale = 1.06,
+	Shell = { Material = Enum.Material.Glass, Color = rgb(255, 224, 176), Transparency = 0.55, Reflectance = 0.05 },
+	-- Тени — только у ключевых источников. Фонари хаба (Tools/HubBuilder) помечены атрибутом модели
+	-- LampKey (true — площадь/перекрёстки, false — остальные); для прочего света — зоны KeyZones.
+	KeyZones = {} :: { any },
+	Key = { Shadows = true, Range = 18, Brightness = 1.3 },
+	Minor = { Shadows = false, MaxRange = 13, MaxBrightness = 0.9 },
+	-- Мелкий декор: без теней и коллизий (меньше работы физике и теням).
+	SmallDecor = { MaxSize = 1.6, Roots = { { "World", "SafeZone" }, { "World", "Environment" }, { "World", "CombatArea" } } },
+	-- Ключи материалов, которые никогда не отбрасывают тени.
+	NoShadowKeys = { "GlowWarm", "GlowForge", "GlowCrystal", "WindowGlass", "Flower", "Paper", "LampGlass" },
 }
 
 return Visuals

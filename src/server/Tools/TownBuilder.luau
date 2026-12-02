@@ -342,6 +342,11 @@ local function groundAt(x: number, z: number, fallback: number): number
 	if block and block:FindFirstChild("Blocks") then
 		table.insert(filter, block.Blocks) -- блочный город (Config/BlockTown): ставим на блоки
 	end
+	local hub = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("SafeZone")
+	hub = hub and hub:FindFirstChild("Hub")
+	if hub and hub:FindFirstChild("Floor") then
+		table.insert(filter, hub.Floor) -- круглый хаб (Config/Hub)
+	end
 	params.FilterDescendantsInstances = filter
 	local hit = workspace:Raycast(Vector3.new(x, 400, z), Vector3.new(0, -800, 0), params)
 	return if hit then hit.Position.Y else fallback
@@ -526,6 +531,13 @@ function TownBuilder.build(opts)
 	for _, t in templates do
 		t:Destroy()
 	end
+	-- Фонари (плафоны), тени только у ключевых источников, мелкий декор без коллизий (Config/Visuals.Lamps).
+	local okTune, tune = pcall(function()
+		local tools = script.Parent or game:GetService("ServerScriptService").Server.Tools
+		local tuner = tools:FindFirstChild("LightingTuner") or game:GetService("ServerScriptService").Server.Tools.LightingTuner
+		return require(if isEditMode() then tuner:Clone() else tuner).apply()
+	end)
+	table.insert(lines, if okTune then tune else "⚠ LightingTuner: " .. tostring(tune))
 	local text = "[Город] " .. table.concat(lines, "\n[Город] ")
 	print(text)
 	return text

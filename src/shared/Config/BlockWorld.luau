@@ -23,12 +23,12 @@ BlockWorld.PeakFrom = 49 -- выше — всегда камень
 
 local rgb = Color3.fromRGB
 BlockWorld.Kinds = {
-	Grass = { Material = Enum.Material.LeafyGrass, Low = rgb(96, 124, 58), High = rgb(132, 138, 70), Checker = 0.07 },
-	Path = { Material = Enum.Material.Ground, Low = rgb(142, 114, 82), High = rgb(142, 114, 82), Checker = 0.05 },
-	Stone = { Material = Enum.Material.Slate, Low = rgb(176, 166, 148), High = rgb(176, 166, 148), Checker = 0.06 },
-	Rock = { Material = Enum.Material.Slate, Low = rgb(112, 104, 96), High = rgb(132, 126, 118), Checker = 0.08 },
+	Grass = { Material = Enum.Material.Grass, Low = rgb(96, 128, 72), High = rgb(120, 136, 84), Checker = 0.04 },
+	Path = { Material = Enum.Material.Ground, Low = rgb(160, 132, 96), High = rgb(160, 132, 96), Checker = 0.03 },
+	Stone = { Material = Enum.Material.Sandstone, Low = rgb(214, 196, 160), High = rgb(214, 196, 160), Checker = 0.03 },
+	Rock = { Material = Enum.Material.Concrete, Low = rgb(132, 134, 146), High = rgb(156, 158, 170), Checker = 0.04 }, -- серо-голубой камень вершин
 }
-BlockWorld.Body = { Material = Enum.Material.Slate, Color = rgb(92, 82, 72), Checker = 0.08 } -- бока террас (темнее шапок)
+BlockWorld.Body = { Material = Enum.Material.Concrete, Color = rgb(116, 110, 112), Checker = 0.04 } -- бока террас: спокойные, без пестроты
 -- Checker — разброс яркости блоков (детерминированный «шум» по позиции), а не строгая шахматка.
 
 -- Что посадить на новые высоты (вне города). Папки и крупные модели (> 40 стад) разбираются на части.

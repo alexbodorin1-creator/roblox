@@ -400,7 +400,20 @@ local function swordModel(look): Model
 			if src:IsA("BasePart") then
 				local p = src:Clone()
 				p.Anchored = true
-				if p.Name == "Blade" then
+				if p.Name == "Glow" or p.Name == "Glow2" then
+					p.Material = Enum.Material.Neon
+					p.Color = if p.Name == "Glow2"
+						then (look.Glow2Color or Color3.fromRGB(170, 90, 255))
+						else (look.GlowColor or Color3.fromRGB(255, 200, 60));
+					(p :: MeshPart).TextureID = ""
+				elseif look.UsePalette then
+					-- цвета в текстуре-палитре, как в SwordBuilder
+					p.Material = Enum.Material.SmoothPlastic
+					p.Color = Color3.new(1, 1, 1)
+					if look.PaletteTexture and look.PaletteTexture ~= "" then
+						(p :: MeshPart).TextureID = look.PaletteTexture
+					end
+				elseif p.Name == "Blade" then
 					p.Material = look.BladeMaterial or Enum.Material.Metal
 					p.Color = look.BladeColor
 				elseif p.Name == "Grip" then

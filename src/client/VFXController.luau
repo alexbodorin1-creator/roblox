@@ -3,7 +3,7 @@
 -- Визуальные эффекты боя (только клиент, на урон не влияют).
 -- Позы и след клинка — в AnimationController; тряска и FOV — в CameraController.
 --  * замах: звук;
---  * попадание: белая вспышка цели, искра, микротряска камеры;
+--  * попадание: белая вспышка цели, искра, микротряска камеры; искры-иглы оружия (Look.Vfx.HitSparks);
 --  * блок: вспышка при ударе в блок (сам щит — ShieldController);
 --  * парирование (у всех игроков): золотая вспышка персонажа, кольцо;
 --  * рывок (у всех игроков): «послеобразы».
@@ -11,6 +11,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -29,6 +30,7 @@ local DASH_COLOR = Color3.fromRGB(120, 220, 255)
 local VFXController = {}
 
 local CameraController
+local CombatClient
 
 local function tween(instance: Instance, time: number, props)
 	local t = TweenService:Create(instance, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
@@ -69,6 +71,37 @@ local function burst(position: Vector3, color: Color3, fromSize: number, toSize:
 	end)
 end
 
+-- Искры-иглы в точке попадания (Look.Vfx.HitSparks своего оружия): короткий выброс и уборка.
+local function hitSparks(position: Vector3, cfg)
+	local holder = Instance.new("Part")
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.Transparency = 1
+	holder.Size = Vector3.one * 0.2
+	holder.Position = position
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(cfg.Color)
+	e.LightEmission = 0.6
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0) })
+	e.Squash = NumberSequence.new(-1.5) -- вытянутые «иглы» по направлению полёта
+	e.Transparency = NumberSequence.new(0, 1)
+	e.Lifetime = NumberRange.new(0.12, 0.22)
+	e.Speed = NumberRange.new(cfg.Speed * 0.6, cfg.Speed)
+	e.SpreadAngle = Vector2.new(70, 70)
+	e.Acceleration = Vector3.new(0, -30, 0)
+	e.Drag = 4
+	e.Rate = 0
+	e.Parent = holder
+	holder.Parent = Workspace
+	e:Emit(cfg.Count)
+	task.delay(0.5, function()
+		holder:Destroy()
+	end)
+end
+
 local function flashModel(model: Instance, color: Color3, time: number)
 	local h = Instance.new("Highlight")
 	h.FillColor = color
@@ -92,6 +125,16 @@ local function swingSound(character: Model?, combo: number)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root then
 		playSound(root, SLASH_SOUND, 0.6, if combo >= 3 then 0.85 else 1 + combo * 0.05)
+	end
+end
+
+-- Выброс молний у основания меча (Look.Vfx.BaseLightning), если они есть у оружия.
+local function boltBurst(character: Model)
+	local sword = character:FindFirstChild("Sword")
+	local att = sword and sword:FindFirstChild("BaseLightningAtt")
+	local e = att and att:FindFirstChild("BaseLightning")
+	if e and e:IsA("ParticleEmitter") then
+		e:Emit((e:GetAttribute("Burst") or 6) * 2)
 	end
 end
 
@@ -143,6 +186,11 @@ local function onEvent(event)
 				0.2
 			)
 		end
+		local weapon = CombatClient and CombatClient.weapon
+		local sparks = weapon and weapon.Look and weapon.Look.Vfx and weapon.Look.Vfx.HitSparks
+		if sparks and event.position then
+			hitSparks(event.position + Vector3.new(0, 1, 0), sparks)
+		end
 		CameraController.shake(if finisher then cam.FinisherShake else cam.HitShake)
 	elseif kind == Kind.Blocked then
 		if event.position then
@@ -186,17 +234,37 @@ local function onEvent(event)
 	elseif kind == "LocalDash" then
 		if event.character then
 			afterimages(event.character)
+			boltBurst(event.character)
 		end
 		CameraController.punch(8)
 	elseif kind == Kind.DashPerformed then
 		if event.character and event.character ~= myCharacter then
 			afterimages(event.character)
+			boltBurst(event.character)
 		end
 	end
 end
 
+-- Мерцание неоновых деталей Glow с тегом SwordBuilder.FlickerTag (молнии модели):
+-- раз в 50–110 мс случайная прозрачность, изредка — короткий провал (разряд «гаснет»).
+local function startGlowFlicker()
+	local tag = require(Shared:WaitForChild("Util"):WaitForChild("SwordBuilder")).FlickerTag
+	task.spawn(function()
+		while true do
+			task.wait(0.05 + math.random() * 0.06)
+			for _, part in CollectionService:GetTagged(tag) do
+				if part:IsA("BasePart") then
+					part.LocalTransparencyModifier = if math.random() < 0.12 then 0.85 else math.random() * 0.35
+				end
+			end
+		end
+	end)
+end
+
 function VFXController.init(combatClient, cameraController)
 	CameraController = cameraController
+	CombatClient = combatClient
+	startGlowFlicker()
 	combatClient.subscribe(onEvent)
 end
 

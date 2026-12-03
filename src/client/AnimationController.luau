@@ -234,10 +234,17 @@ local function findGrip(rig)
 	if typeof(base) ~= "CFrame" then
 		base = weld.C0
 	end
+	-- SwordBuilder пишет разложение C0 = GripPivot * поворот анимации * GripBlade (свой хват оружия);
+	-- для старых сварок — разбор BaseC0.
+	local pivot, bladeCf = weld:GetAttribute("GripPivot"), weld:GetAttribute("GripBlade")
+	if typeof(pivot) ~= "CFrame" or typeof(bladeCf) ~= "CFrame" then
+		pivot = CFrame.new(base.Position.X, base.Position.Y, 0) * base.Rotation
+		bladeCf = CFrame.new(0, 0, base.Position.Z)
+	end
 	rig.grip = {
 		weld = weld,
-		pivot = CFrame.new(base.Position.X, base.Position.Y, 0) * base.Rotation,
-		blade = CFrame.new(0, 0, base.Position.Z),
+		pivot = pivot,
+		blade = bladeCf,
 	}
 	rig.trail = sword:FindFirstChild("SwordTrail")
 	return rig.grip
@@ -696,6 +703,9 @@ local function updateLoops(rig, states): number
 	return math.min(total, 1)
 end
 
+-- Эмиттеры оружия (Look.Vfx), которые выбрасывают пачку частиц (атрибут Burst) в начале каждого удара.
+local BURST_ON_SWING = { BladeFire = true, BladeLightning = true, GuardLightning = true, GuardSparks = true }
+
 local function setTrail(rig, on: boolean, color: Color3?)
 	local trail = rig.trail
 	if not trail then
@@ -707,6 +717,33 @@ local function setTrail(rig, on: boolean, color: Color3?)
 	if rig.trailOn ~= on then
 		rig.trailOn = on
 		trail.Enabled = on
+		-- блик на острие (Look.Vfx.TipGlint) — один выброс в начале удара
+		if on then
+			local tip = trail.Attachment1
+			local glint = tip and tip:FindFirstChild("TipGlint")
+			if glint and glint:IsA("ParticleEmitter") then
+				glint:Emit(glint:GetAttribute("Burst") or 3)
+			end
+		end
+		-- пламя по клинку (Look.Vfx.BladeFire): выброс на каждый удар
+		if on and trail.Parent then
+			for _, d in trail.Parent:GetDescendants() do
+				if BURST_ON_SWING[d.Name] and d:IsA("ParticleEmitter") then
+					d:Emit(d:GetAttribute("Burst") or 4)
+				end
+			end
+		end
+		-- молнии у основания (Look.Vfx.BaseLightning): выброс на ударе; в режиме "Attack" — поток только в окне удара
+		local base = trail.Parent and trail.Parent:FindFirstChild("BaseLightningAtt")
+		local bolt = base and base:FindFirstChild("BaseLightning")
+		if bolt and bolt:IsA("ParticleEmitter") then
+			if bolt:GetAttribute("Mode") == "Attack" then
+				bolt.Enabled = on
+			end
+			if on then
+				bolt:Emit(bolt:GetAttribute("Burst") or 6)
+			end
+		end
 	end
 end
 

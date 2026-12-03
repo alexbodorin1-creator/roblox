@@ -88,9 +88,18 @@ Shop.RarityNames = {
 Shop.Items = {
 	-- Оружие
 	{ Id = "weapon_basic", Category = "Weapons", Kind = "Weapon", WeaponId = "BasicSword", Price = 0, Rarity = "Common" },
+	{ Id = "weapon_dagger", Category = "Weapons", Kind = "Weapon", WeaponId = "Dagger", Price = 120, Rarity = "Common" },
+	{ Id = "weapon_katana", Category = "Weapons", Kind = "Weapon", WeaponId = "Katana", Price = 200, Rarity = "Common" },
 	{ Id = "weapon_steel", Category = "Weapons", Kind = "Weapon", WeaponId = "SteelBlade", Price = 300, Rarity = "Uncommon" },
+	{ Id = "weapon_twin_fang", Category = "Weapons", Kind = "Weapon", WeaponId = "TwinFang", Price = 550, Rarity = "Rare" },
+	{ Id = "weapon_rapier", Category = "Weapons", Kind = "Weapon", WeaponId = "SweptRapier", Price = 600, Rarity = "Rare" },
+	{ Id = "weapon_greatsword", Category = "Weapons", Kind = "Weapon", WeaponId = "GildedGreatsword", Price = 650, Rarity = "Rare" },
 	{ Id = "weapon_dawn", Category = "Weapons", Kind = "Weapon", WeaponId = "DawnBlade", Price = 900, Rarity = "Rare" },
 	{ Id = "weapon_warden", Category = "Weapons", Kind = "Weapon", WeaponId = "EmeraldWarden", Price = 2200, Rarity = "Epic" },
+	{ Id = "weapon_flame_rune", Category = "Weapons", Kind = "Weapon", WeaponId = "FlameRuneSword", Price = 2600, Rarity = "Epic" },
+	{ Id = "weapon_neon_katana", Category = "Weapons", Kind = "Weapon", WeaponId = "NeonKatana", Price = 3200, Rarity = "Legendary" },
+	{ Id = "weapon_abyss", Category = "Weapons", Kind = "Weapon", WeaponId = "AbyssGreatsword", Price = 3600, Rarity = "Legendary" },
+	{ Id = "weapon_storm_scythe", Category = "Weapons", Kind = "Weapon", WeaponId = "StormScythe", Price = 4000, Rarity = "Legendary" },
 
 	-- Снаряжение (артефакты: бонусы к статам через StatsService)
 	{ Id = "gear_iron_heart", Category = "Gear", Kind = "Artifact", ArtifactId = "iron_heart", Price = 200, Rarity = "Common" },

@@ -41,7 +41,7 @@ function ConfigValidator.run()
 			weaponIds[id] = true
 		end
 		check(
-			weapon.Type == "OneHandedSword",
+			weapon.Type == "OneHandedSword" or weapon.Type == "TwoHandedSword",
 			"warn",
 			("%s: неизвестный тип %s"):format(tostring(id), tostring(weapon.Type))
 		)

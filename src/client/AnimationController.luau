@@ -132,7 +132,13 @@ local function getTrack(rig, name: string)
 	local ok, result = pcall(animator.LoadAnimation, animator, animation)
 	if not ok then
 		-- Один раз на трек: дальше этот трек считается недоступным, без спама.
-		warn(("[Анимации] не удалось загрузить %s (%s): %s"):format(realName, def.AnimationId, tostring(result)))
+		warn(
+			("[Анимации] не удалось загрузить %s (%s): %s"):format(
+				realName,
+				def.AnimationId,
+				tostring(result)
+			)
+		)
 		rig.tracks[realName] = false
 		return nil
 	end
@@ -412,7 +418,8 @@ local function loopCandidates(rig, states, speed: number): { string }
 		table.insert(list, "Sprint")
 	else
 		-- Гистерезис 1 стад/с, чтобы на границе Walk/Run циклы не мигали.
-		local edge = LOCO.WalkMaxSpeed + (if rig.loopWant == "Walk" then 1 elseif rig.loopWant == "Run" then -1 else 0)
+		local edge = LOCO.WalkMaxSpeed
+			+ (if rig.loopWant == "Walk" then 1 elseif rig.loopWant == "Run" then -1 else 0)
 		table.insert(list, if speed < edge then "Walk" else "Run")
 	end
 	return list
@@ -544,7 +551,11 @@ local function spawnFallbackSword(rig)
 		-- Заглушка создаётся на клиенте: её видит только этот игрок. Настоящий меч ставит сервер
 		-- (CombatService); как только он придёт, заглушка удаляется (ChildAdded в register).
 		if rig.isLocal then
-			warn(("[Оружие] серверный меч не пришёл за %d с — показана локальная заглушка, другие игроки её не видят"):format(Anim.FallbackSwordDelay))
+			warn(
+				("[Оружие] серверный меч не пришёл за %d с — показана локальная заглушка, другие игроки её не видят"):format(
+					Anim.FallbackSwordDelay
+				)
+			)
 		end
 		rig.localSword = SwordBuilder.equip(rig.model, weapon.TrailColor, weapon.Look)
 	end)
@@ -587,40 +598,55 @@ local function register(model: Model, owner: Player?, isEnemy: boolean)
 	}
 	rigs[model] = rig
 
-	table.insert(rig.connections, humanoid.Died:Connect(function()
-		unregister(model)
-	end))
-	table.insert(rig.connections, model.AncestryChanged:Connect(function(_, parent)
-		if not parent then
+	table.insert(
+		rig.connections,
+		humanoid.Died:Connect(function()
 			unregister(model)
-		end
-	end))
+		end)
+	)
+	table.insert(
+		rig.connections,
+		model.AncestryChanged:Connect(function(_, parent)
+			if not parent then
+				unregister(model)
+			end
+		end)
+	)
 	-- Серверный меч пришёл после локальной заглушки — убираем заглушку.
-	table.insert(rig.connections, model.ChildAdded:Connect(function(child)
-		if child.Name == SwordBuilder.SwordName and rig.localSword and child ~= rig.localSword then
-			rig.localSword:Destroy()
-			rig.localSword = nil
-		end
-	end))
+	table.insert(
+		rig.connections,
+		model.ChildAdded:Connect(function(child)
+			if child.Name == SwordBuilder.SwordName and rig.localSword and child ~= rig.localSword then
+				rig.localSword:Destroy()
+				rig.localSword = nil
+			end
+		end)
+	)
 	if not isEnemy then
 		spawnFallbackSword(rig)
 	end
 
 	if rig.isLocal then
 		-- Смена оружия (атрибут WeaponId от сервера) → Equip, если персонаж не занят.
-		table.insert(rig.connections, owner:GetAttributeChangedSignal("WeaponId"):Connect(function()
-			local state = rig.state
-			if state ~= "Attacking" and state ~= "Dashing" and state ~= "Stunned" then
-				playAction(rig, "Equip", nil)
-			end
-		end))
+		table.insert(
+			rig.connections,
+			owner:GetAttributeChangedSignal("WeaponId"):Connect(function()
+				local state = rig.state
+				if state ~= "Attacking" and state ~= "Dashing" and state ~= "Stunned" then
+					playAction(rig, "Equip", nil)
+				end
+			end)
+		)
 	elseif not isEnemy then
 		-- Чужой игрок: треки приходят репликацией — подписываемся на маркеры при старте.
 		local animator = humanoid:FindFirstChildOfClass("Animator") or humanoid:WaitForChild("Animator", 5)
 		if animator and rigs[model] == rig then
-			table.insert(rig.connections, animator.AnimationPlayed:Connect(function(track)
-				onRemoteTrack(rig, track)
-			end))
+			table.insert(
+				rig.connections,
+				animator.AnimationPlayed:Connect(function(track)
+					onRemoteTrack(rig, track)
+				end)
+			)
 		end
 	end
 end

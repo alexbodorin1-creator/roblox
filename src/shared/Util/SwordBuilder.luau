@@ -194,9 +194,12 @@ function SwordBuilder.getTemplate(assetId: number): Model?
 
 	if not folder and not warnedNoFolder then
 		warnedNoFolder = true
-		warn("[SwordBuilder] в плейсе нет ReplicatedStorage." .. SwordBuilder.ModelFolderName
-			.. ": открыта старая копия плейса (или rojo build). Откройте актуальную версию из Roblox"
-			.. " либо запустите studio_scripts/bake_weapon_models.luau и сохраните плейс.")
+		warn(
+			"[SwordBuilder] в плейсе нет ReplicatedStorage."
+				.. SwordBuilder.ModelFolderName
+				.. ": открыта старая копия плейса (или rojo build). Откройте актуальную версию из Roblox"
+				.. " либо запустите studio_scripts/bake_weapon_models.luau и сохраните плейс."
+		)
 	end
 	if loading[assetId] then
 		while loading[assetId] do
@@ -234,7 +237,10 @@ function SwordBuilder.reach(look: any?): number?
 			for _, sx in { -1, 1 } do
 				for _, sy in { -1, 1 } do
 					for _, sz in { -1, 1 } do
-						best = math.max(best, part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)).Magnitude)
+						best = math.max(
+							best,
+							part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)).Magnitude
+						)
 					end
 				end
 			end
@@ -313,7 +319,12 @@ local function cornersIn(root: BasePart, part: BasePart): { Vector3 }
 	for _, sx in { -1, 1 } do
 		for _, sy in { -1, 1 } do
 			for _, sz in { -1, 1 } do
-				table.insert(out, root.CFrame:PointToObjectSpace(part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz))))
+				table.insert(
+					out,
+					root.CFrame:PointToObjectSpace(
+						part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz))
+					)
+				)
 			end
 		end
 	end
@@ -328,7 +339,6 @@ function bladeSpan(root: BasePart, part: BasePart): (number, number)
 	end
 	return maxZ, minZ + 0.05
 end
-
 
 -- Параметры следа из Look.Vfx: короче жизнь, сужение к хвосту, мягкое затухание, умеренное свечение.
 function applyTrailVfx(trail: Trail, vfx)

@@ -107,7 +107,9 @@ function AnimationLibrary.build()
 		for name, def in group do
 			local existing = folder:FindFirstChild(name)
 			if AnimationLibrary.isPublished(def) then
-				local animation = if existing and existing:IsA("Animation") then existing else Instance.new("Animation")
+				local animation = if existing and existing:IsA("Animation")
+					then existing
+					else Instance.new("Animation")
 				animation.Name = name
 				animation.AnimationId = def.AnimationId
 				animation:SetAttribute("Source", def.Source)

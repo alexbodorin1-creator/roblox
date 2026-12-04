@@ -176,7 +176,11 @@ function CombatService.hitArea(player: Player, opts): number
 					targetName = victim.DisplayName,
 					combo = opts.combo,
 					damage = dealt,
-					position = victimSession and Hitbox.contactPoint(origin, victimSession.root.Position, Combat.Reach.TargetRadius),
+					position = victimSession and Hitbox.contactPoint(
+						origin,
+						victimSession.root.Position,
+						Combat.Reach.TargetRadius
+					),
 					targetHealth = humanoid and humanoid.Health or 0,
 					targetMaxHealth = humanoid and humanoid.MaxHealth or 1,
 				})

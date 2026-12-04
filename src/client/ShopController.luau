@@ -822,7 +822,12 @@ local function metal(parent, class: string, props)
 					Name = "Rivet",
 					BackgroundColor3 = T.Rivet,
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.new(ax, if ax == 0 then inset else -inset, ay, if ay == 0 then inset else -inset),
+					Position = UDim2.new(
+						ax,
+						if ax == 0 then inset else -inset,
+						ay,
+						if ay == 0 then inset else -inset
+					),
 					Size = UDim2.fromOffset(9, 9),
 					ZIndex = z,
 					Parent = p,
@@ -1064,7 +1069,7 @@ local function build()
 
 	-- Металлические уголки (правый верхний — кнопка закрытия) с медной вставкой к центру окна.
 	for _, c in { { 0, 0 }, { 0, 1 }, { 1, 1 } } do
-		local plate = metal(window, "Frame", {
+		local plateFrame = metal(window, "Frame", {
 			name = "Corner",
 			size = UDim2.fromOffset(CORNER, CORNER),
 			anchor = Vector2.new(c[1], c[2]),
@@ -1075,11 +1080,11 @@ local function build()
 			Name = "Copper",
 			BackgroundColor3 = T.Copper,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(if c[1] == 0 then 1 else 0, 0, if c[2] == 0 then 1 else 0, 0),
+			Position = UDim2.fromScale(if c[1] == 0 then 1 else 0, if c[2] == 0 then 1 else 0),
 			Size = UDim2.fromOffset(22, 22),
 			Rotation = 45,
 			ZIndex = 6,
-			Parent = plate,
+			Parent = plateFrame,
 		})
 		corner(wedge, 3)
 		stroke(wedge, T.Outline, 2)
@@ -1126,7 +1131,10 @@ local function build()
 		ZIndex = 7,
 		Parent = window,
 	})
-	wood(plaque, { name = "Border", size = UDim2.fromScale(1, 1), radius = 20, outline = 3, grain = { 0.5 }, z = 7 })
+	wood(
+		plaque,
+		{ name = "Border", size = UDim2.fromScale(1, 1), radius = 20, outline = 3, grain = { 0.5 }, z = 7 }
+	)
 	local stone = new("Frame", {
 		Name = "Stone",
 		BackgroundColor3 = Color3.new(1, 1, 1),
@@ -1149,7 +1157,8 @@ local function build()
 		align = Enum.TextXAlignment.Center,
 		z = 8,
 		parent = stone,
-	}).TextTransparency = 0.45
+	}).TextTransparency =
+		0.45
 	ui.title = text({
 		name = "Title",
 		text = "ЛАВКА",
@@ -1321,7 +1330,10 @@ local function build()
 				name = "Bracket",
 				size = UDim2.fromOffset(28, 28),
 				anchor = Vector2.new(0.5, 0.5),
-				position = UDim2.fromOffset(INNER_W - 18 - DETAIL_W + ax * DETAIL_W, DETAIL_TOP + ay * detailH),
+				position = UDim2.fromOffset(
+					INNER_W - 18 - DETAIL_W + ax * DETAIL_W,
+					DETAIL_TOP + ay * detailH
+				),
 				radius = 5,
 				rivets = false,
 				z = 4,
@@ -1490,7 +1502,10 @@ local function cardStatus(item)
 	elseif item.Kind == "Artifact" then
 		local a = artifactState(item.ArtifactId)
 		if a then
-			return { label = if a.equipped then "НАДЕТО" else "КУПЛЕНО", color = if a.equipped then T.Gold else T.Success }
+			return {
+				label = if a.equipped then "НАДЕТО" else "КУПЛЕНО",
+				color = if a.equipped then T.Gold else T.Success,
+			}
 		end
 	end
 	if view.mode == "bag" then
@@ -1825,7 +1840,7 @@ local function renderInfo(item)
 			color = T.Muted,
 			font = F.SemiBold,
 			size = 12,
-			frame = UDim2.new(1, 0, 0, 0),
+			frame = UDim2.fromScale(1, 0),
 			auto = Enum.AutomaticSize.Y,
 			wrap = true,
 			order = 100,

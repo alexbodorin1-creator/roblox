@@ -71,7 +71,11 @@ Materials.Styles = {
 	-- Город
 	CityStone = { Material = M.Concrete, Color = P.stoneLight, Variant = { Name = "Tower_CityStone" } },
 	CityStoneDark = { Material = M.Concrete, Color = P.stoneDark, Variant = { Name = "Tower_CityStone" } },
-	Paving = { Material = M.Sandstone, Color = Color3.fromRGB(214, 196, 160), Variant = { Name = "Tower_Paving" } },
+	Paving = {
+		Material = M.Sandstone,
+		Color = Color3.fromRGB(214, 196, 160),
+		Variant = { Name = "Tower_Paving" },
+	},
 	Trim = { Material = M.SmoothPlastic, Color = P.trim },
 	Slate = { Material = M.Concrete, Color = P.stoneDark },
 	Marble = { Material = M.Marble, Color = P.marble, Reflectance = 0.04 },
@@ -87,7 +91,12 @@ Materials.Styles = {
 	RoofBrown = { Material = M.SmoothPlastic, Color = P.roofBrown },
 
 	-- Металл
-	ForgedMetal = { Material = M.Metal, Color = Color3.fromRGB(46, 46, 54), Reflectance = 0.06, Variant = { Name = "Tower_ForgedMetal" } },
+	ForgedMetal = {
+		Material = M.Metal,
+		Color = Color3.fromRGB(46, 46, 54),
+		Reflectance = 0.06,
+		Variant = { Name = "Tower_ForgedMetal" },
+	},
 	Brass = { Material = M.Metal, Color = P.brass, Reflectance = 0.12 },
 
 	-- Ткань
@@ -98,18 +107,48 @@ Materials.Styles = {
 	Burlap = { Material = M.Fabric, Color = Color3.fromRGB(176, 150, 110) },
 
 	-- Витрина лавки (флаконы)
-	PotionHeal = { Material = M.Glass, Color = Color3.fromRGB(196, 72, 72), Transparency = 0.15, Reflectance = 0.1, CastShadow = false },
-	PotionStamina = { Material = M.Glass, Color = Color3.fromRGB(84, 160, 210), Transparency = 0.15, Reflectance = 0.1, CastShadow = false },
+	PotionHeal = {
+		Material = M.Glass,
+		Color = Color3.fromRGB(196, 72, 72),
+		Transparency = 0.15,
+		Reflectance = 0.1,
+		CastShadow = false,
+	},
+	PotionStamina = {
+		Material = M.Glass,
+		Color = Color3.fromRGB(84, 160, 210),
+		Transparency = 0.15,
+		Reflectance = 0.1,
+		CastShadow = false,
+	},
 
 	-- Свечение (без теней, чтобы не было чёрных пятен под фонарями)
 	GlowWarm = { Material = M.Neon, Color = P.glowWarm, CastShadow = false }, -- янтарная сердцевина фонаря
-	LampGlass = { Material = M.Glass, Color = Color3.fromRGB(255, 224, 176), Transparency = 0.55, Reflectance = 0.05, CastShadow = false }, -- плафон
+	LampGlass = {
+		Material = M.Glass,
+		Color = Color3.fromRGB(255, 224, 176),
+		Transparency = 0.55,
+		Reflectance = 0.05,
+		CastShadow = false,
+	}, -- плафон
 	GlowCrystal = { Material = M.Neon, Color = P.glowCrystal, CastShadow = false },
 	GlowForge = { Material = M.Neon, Color = P.glowForge, CastShadow = false },
 
 	-- Стекло / вода
-	WindowGlass = { Material = M.Glass, Color = P.windowWarm, Transparency = 0.25, Reflectance = 0.1, CastShadow = false },
-	Water = { Material = M.Glass, Color = P.water, Transparency = 0.35, Reflectance = 0.15, CastShadow = false },
+	WindowGlass = {
+		Material = M.Glass,
+		Color = P.windowWarm,
+		Transparency = 0.25,
+		Reflectance = 0.1,
+		CastShadow = false,
+	},
+	Water = {
+		Material = M.Glass,
+		Color = P.water,
+		Transparency = 0.35,
+		Reflectance = 0.15,
+		CastShadow = false,
+	},
 
 	-- Руины и природа
 	RuinStone = { Material = M.Cobblestone, Color = P.ruin, Variant = { Name = "Tower_RuinStone" } },
@@ -137,7 +176,13 @@ Materials.Styles = {
 	AwningGold = { Material = M.Fabric, Color = Color3.fromRGB(230, 178, 70), CastShadow = false },
 	AwningCream = { Material = M.Fabric, Color = Color3.fromRGB(246, 234, 208), CastShadow = false },
 	-- Фонарь хаба: тёплая сердцевина из стекла (без Neon) — цвет и свет ведёт цикл суток (DayNight.Glow.Lamps)
-	LampCore = { Material = M.Glass, Color = Color3.fromRGB(150, 112, 74), Transparency = 0.2, Reflectance = 0.05, CastShadow = false },
+	LampCore = {
+		Material = M.Glass,
+		Color = Color3.fromRGB(150, 112, 74),
+		Transparency = 0.2,
+		Reflectance = 0.05,
+		CastShadow = false,
+	},
 
 	-- Заглушки NPC
 	NpcPlaceholder = { Material = M.ForceField, Color = P.glowWarm, CastShadow = false },

@@ -300,6 +300,9 @@ local function onInvoke(player: Player, action: any, args: any)
 		warn("[Магазин] ошибка " .. tostring(action) .. ": " .. tostring(result))
 		return reply(profile, false, "Failed", Msg.BadRequest)
 	end
+	if result and result.ok and action ~= "GetState" then
+		PlayerData.saveSoon(player)
+	end
 	return result
 end
 
@@ -371,7 +374,11 @@ local function setupMerchant(model: Instance)
 					local torso = neck.Part0 :: BasePart
 					local rel = torso.CFrame:PointToObjectSpace(root.Position + Vector3.new(0, 1.5, 0))
 					local yaw = math.clamp(math.atan2(-rel.X, -rel.Z), -math.rad(60), math.rad(60))
-					local pitch = math.clamp(math.atan2(rel.Y - baseC0.Y, Vector2.new(rel.X, rel.Z).Magnitude), -0.3, 0.3)
+					local pitch = math.clamp(
+						math.atan2(rel.Y - baseC0.Y, Vector2.new(rel.X, rel.Z).Magnitude),
+						-0.3,
+						0.3
+					)
 					target = baseC0 * CFrame.Angles(pitch, yaw, 0)
 				end
 			end

@@ -68,7 +68,11 @@ local function euler(deg: Vector3): CFrame
 end
 
 local function ease(alpha: number, style: Enum.EasingStyle?): number
-	return TweenService:GetValue(math.clamp(alpha, 0, 1), style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	return TweenService:GetValue(
+		math.clamp(alpha, 0, 1),
+		style or Enum.EasingStyle.Quad,
+		Enum.EasingDirection.Out
+	)
 end
 
 -- Пружина второго порядка (полунеявный Эйлер с подшагами для стабильности).
@@ -196,7 +200,9 @@ local function applyJoint(joint, rotDeg: Vector3, offset: Vector3, suppress: num
 	local inst = joint.inst
 	local current = inst.Transform
 	-- Animator не трогал сустав в этом кадре → в Transform лежит наша прошлая запись.
-	local anim = if joint.lastWritten and nearlyEqual(current, joint.lastWritten) then joint.lastAnim else current
+	local anim = if joint.lastWritten and nearlyEqual(current, joint.lastWritten)
+		then joint.lastAnim
+		else current
 	joint.lastAnim = anim
 
 	if suppress > 0.001 then
@@ -212,7 +218,12 @@ local function applyJoint(joint, rotDeg: Vector3, offset: Vector3, suppress: num
 		joint.lastWritten = result
 	else
 		joint.broken = true
-		warn(("[Анимации] не удалось записать Transform сустава %s (%s)"):format(inst.Name, inst.ClassName))
+		warn(
+			("[Анимации] не удалось записать Transform сустава %s (%s)"):format(
+				inst.Name,
+				inst.ClassName
+			)
+		)
 	end
 end
 
@@ -315,7 +326,13 @@ local function register(model: Model, owner: Player?, isEnemy: boolean)
 	local joints, isR15 = findJoints(model)
 	if owner == player then
 		local n, kind = countJoints(joints)
-		print(("[Анимации] свой персонаж: %s, суставов %d (%s)"):format(if isR15 then "R15" else "R6", n, kind))
+		print(
+			("[Анимации] свой персонаж: %s, суставов %d (%s)"):format(
+				if isR15 then "R15" else "R6",
+				n,
+				kind
+			)
+		)
 	end
 	local rig = {
 		model = model,
@@ -368,22 +385,24 @@ local function register(model: Model, owner: Player?, isEnemy: boolean)
 	-- Заранее грузим ассетные удары своего персонажа, чтобы первый удар не ушёл в запасной клип.
 	if rig.isLocal and isR15 then
 		task.spawn(function()
-			local all = {}
-			for clipName, def in Anim.AssetClips do
-				all[clipName] = def
-			end
+			local all = table.clone(Anim.AssetClips)
 			for loopName, def in Anim.AssetLoops do
 				all["Loop_" .. loopName] = def
 			end
 			for clipName, def in all do
 				local track = AnimationController.preloadAsset(rig, clipName, def)
 				if track then
-					local deadline = os.clock() + 10
-					while track.Length <= 0 and os.clock() < deadline and rigs[model] == rig do
+					local loadDeadline = os.clock() + 10
+					while track.Length <= 0 and os.clock() < loadDeadline and rigs[model] == rig do
 						task.wait(0.2)
 					end
 					if track.Length <= 0 then
-						warn(("[Анимации] ассет %s (%s) не загрузился — используется процедурный клип"):format(clipName, def.AnimationId))
+						warn(
+							("[Анимации] ассет %s (%s) не загрузился — используется процедурный клип"):format(
+								clipName,
+								def.AnimationId
+							)
+						)
 					end
 				end
 			end
@@ -426,7 +445,13 @@ local function loadAssetTrack(rig, clipName: string, def: { AnimationId: string 
 		return animator:LoadAnimation(animation)
 	end)
 	if not ok then
-		warn(("[Анимации] не удалось загрузить %s (%s): %s"):format(clipName, def.AnimationId, tostring(result)))
+		warn(
+			("[Анимации] не удалось загрузить %s (%s): %s"):format(
+				clipName,
+				def.AnimationId,
+				tostring(result)
+			)
+		)
 		return nil
 	end
 	rig.assetTracks[clipName] = result
@@ -639,7 +664,8 @@ local function desiredLoop(rig, states): string?
 	if states.Stagger or not GROUNDED[rig.humanoid:GetState()] then
 		return nil
 	end
-	local moving = rig.humanoid.MoveDirection.Magnitude > 0.05 and horizontalSpeed(rig) > Anim.RunLoop.MoveThreshold
+	local moving = rig.humanoid.MoveDirection.Magnitude > 0.05
+		and horizontalSpeed(rig) > Anim.RunLoop.MoveThreshold
 	if states.Block then
 		return if moving then nil else "Block"
 	end
@@ -858,7 +884,11 @@ local function updateRig(rig, dt: number, now: number)
 				assetW = math.clamp(weight, 0, 1)
 				assetSet = asset.joints
 				local t = track.TimePosition
-				setTrail(rig, track.IsPlaying and t >= asset.def.TrailStart and t <= asset.def.TrailEnd, asset.trailColor)
+				setTrail(
+					rig,
+					track.IsPlaying and t >= asset.def.TrailStart and t <= asset.def.TrailEnd,
+					asset.trailColor
+				)
 			elseif not track.IsPlaying then
 				rig.asset = nil
 				setTrail(rig, false)
@@ -936,10 +966,18 @@ local function onCombatEvent(event)
 	local myCharacter = player.Character
 
 	if kind == "LocalSwing" then
-		AnimationController.play(event.character, Anim.ComboClips[event.combo] or "Slash1", { combo = event.combo })
+		AnimationController.play(
+			event.character,
+			Anim.ComboClips[event.combo] or "Slash1",
+			{ combo = event.combo }
+		)
 	elseif kind == Kind.Swing then
 		if event.character ~= myCharacter then
-			AnimationController.play(event.character, Anim.ComboClips[event.combo] or "Slash1", { combo = event.combo })
+			AnimationController.play(
+				event.character,
+				Anim.ComboClips[event.combo] or "Slash1",
+				{ combo = event.combo }
+			)
 		end
 	elseif kind == "LocalDash" then
 		AnimationController.play(event.character, "Dash", { direction = event.direction })

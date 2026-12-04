@@ -174,7 +174,10 @@ function DayNightLighting.applyGlow(cfg, sets, f: number)
 		local p = e.part
 		if lit then
 			p.Material = win.NightMaterial
-			p.Color = (p:GetAttribute("DN_Color") :: Color3):Lerp(win.NightColor, math.clamp((f - win.Threshold) / (1 - win.Threshold) + 0.3, 0, 1))
+			p.Color = (p:GetAttribute("DN_Color") :: Color3):Lerp(
+				win.NightColor,
+				math.clamp((f - win.Threshold) / (1 - win.Threshold) + 0.3, 0, 1)
+			)
 			p.Transparency = 0
 		else
 			p.Material = Enum.Material[p:GetAttribute("DN_Material")]
@@ -201,7 +204,13 @@ function DayNightLighting.preview(hour: number)
 	if world then
 		local sets = DayNightLighting.collect(cfg, world)
 		DayNightLighting.applyGlow(cfg, sets, p.Lights)
-		return ("%.1f ч: фонарей %d, окон %d, огней %d, свет %.2f"):format(hour, #sets.Lamps, #sets.Windows, #sets.Fires, p.Lights)
+		return ("%.1f ч: фонарей %d, окон %d, огней %d, свет %.2f"):format(
+			hour,
+			#sets.Lamps,
+			#sets.Windows,
+			#sets.Fires,
+			p.Lights
+		)
 	end
 	return ("%.1f ч"):format(hour)
 end

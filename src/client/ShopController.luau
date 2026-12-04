@@ -181,7 +181,13 @@ end
 
 -- Монета Col: золотой круг с тёмным контуром и внутренним кольцом.
 local function coin(parent, size: number, order: number?)
-	local c = new("Frame", { Name = "Coin", BackgroundColor3 = T.Gold, Size = UDim2.fromOffset(size, size), LayoutOrder = order or 0, Parent = parent })
+	local c = new("Frame", {
+		Name = "Coin",
+		BackgroundColor3 = T.Gold,
+		Size = UDim2.fromOffset(size, size),
+		LayoutOrder = order or 0,
+		Parent = parent,
+	})
 	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = c })
 	stroke(c, T.Outline, 1.5)
 	local ring = new("Frame", {
@@ -428,12 +434,26 @@ local function swordModel(look): Model
 	if #m:GetChildren() == 0 then
 		-- запасной клинок из деталей (система хвата: клинок по −Z)
 		local function piece(name, size, cf, color, mat)
-			new("Part", { Name = name, Anchored = true, Size = size, CFrame = cf, Color = color, Material = mat or Enum.Material.Metal, Parent = m })
+			new("Part", {
+				Name = name,
+				Anchored = true,
+				Size = size,
+				CFrame = cf,
+				Color = color,
+				Material = mat or Enum.Material.Metal,
+				Parent = m,
+			})
 		end
 		piece("Blade", Vector3.new(0.12, 0.36, 3.4), CFrame.new(0, 0, -2.0), look.BladeColor)
 		piece("Tip", Vector3.new(0.1, 0.2, 0.4), CFrame.new(0, 0, -3.85), look.BladeColor)
 		piece("Guard", Vector3.new(0.22, 1.0, 0.2), CFrame.new(0, 0, -0.2), look.GuardColor)
-		piece("Grip", Vector3.new(0.16, 0.16, 0.8), CFrame.new(0, 0, 0.3), look.GripColor or Color3.fromRGB(46, 34, 28), Enum.Material.Fabric)
+		piece(
+			"Grip",
+			Vector3.new(0.16, 0.16, 0.8),
+			CFrame.new(0, 0, 0.3),
+			look.GripColor or Color3.fromRGB(46, 34, 28),
+			Enum.Material.Fabric
+		)
 		piece("Pommel", Vector3.new(0.24, 0.24, 0.24), CFrame.new(0, 0, 0.78), look.GuardColor)
 	end
 	return m
@@ -483,7 +503,8 @@ local function swordViewport(parent, item)
 	camera.FieldOfView = 30
 	local c2, s2 = m:GetBoundingBox()
 	local radius = s2.Magnitude / 2
-	camera.CFrame = CFrame.lookAt(c2.Position + Vector3.new(0, 0, radius / math.tan(math.rad(15)) * 0.86), c2.Position)
+	camera.CFrame =
+		CFrame.lookAt(c2.Position + Vector3.new(0, 0, radius / math.tan(math.rad(15)) * 0.86), c2.Position)
 	camera.Parent = vp
 	vp.CurrentCamera = camera
 	return vp
@@ -503,7 +524,14 @@ local function glyph(parent, item)
 	new("UIAspectRatioConstraint", { AspectRatio = 1, Parent = holder })
 	local color = rarityColor(item)
 	-- координаты в долях 64×64
-	local function block(size: Vector2, pos: Vector2, c: Color3, round: boolean?, rot: number?, transparency: number?)
+	local function block(
+		size: Vector2,
+		pos: Vector2,
+		c: Color3,
+		round: boolean?,
+		rot: number?,
+		transparency: number?
+	)
 		local f = new("Frame", {
 			BackgroundColor3 = c,
 			BackgroundTransparency = transparency or 0,
@@ -521,7 +549,9 @@ local function glyph(parent, item)
 		return f
 	end
 	if item.Kind == "Consumable" then
-		local liquid = if item.Effect and item.Effect.Stamina then Color3.fromRGB(90, 170, 220) else Color3.fromRGB(200, 82, 78)
+		local liquid = if item.Effect and item.Effect.Stamina
+			then Color3.fromRGB(90, 170, 220)
+			else Color3.fromRGB(200, 82, 78)
 		block(Vector2.new(13, 15), Vector2.new(32, 18), liquid:Lerp(Color3.new(1, 1, 1), 0.15))
 		block(Vector2.new(38, 38), Vector2.new(32, 41), liquid, true)
 		block(Vector2.new(16, 7), Vector2.new(32, 9), Color3.fromRGB(150, 110, 70))
@@ -566,7 +596,15 @@ local function toast(message: string, ok: boolean)
 	hlist(pill, 10)
 	local dot = new("Frame", { BackgroundColor3 = color, Size = UDim2.fromOffset(8, 8), Parent = pill })
 	corner(dot, 4)
-	local label = text({ text = message, font = F.Bold, size = 14, frame = UDim2.new(0, 0, 1, 0), auto = Enum.AutomaticSize.X, order = 1, parent = pill })
+	local label = text({
+		text = message,
+		font = F.Bold,
+		size = 14,
+		frame = UDim2.fromScale(0, 1),
+		auto = Enum.AutomaticSize.X,
+		order = 1,
+		parent = pill,
+	})
 
 	local pills = {}
 	for _, child in ui.toasts:GetChildren() do
@@ -831,12 +869,27 @@ local function build()
 	end
 
 	-- Ряд вкладок и баланс (ниже баннера)
-	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 40), Size = UDim2.new(1, -36, 0, 42), Parent = panel })
-	local tabs = new("Frame", { Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, -220, 1, 0), Parent = top })
+	local top = new("Frame", {
+		Name = "Top",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(18, 40),
+		Size = UDim2.new(1, -36, 0, 42),
+		Parent = panel,
+	})
+	local tabs = new(
+		"Frame",
+		{ Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, -220, 1, 0), Parent = top }
+	)
 	hlist(tabs, 8)
 	ui.tabs = {}
 	local function addTab(id: string, title: string, order: number)
-		local holder = new("Frame", { Name = "Tab_" .. id, BackgroundTransparency = 1, Size = UDim2.fromOffset(150, 42), LayoutOrder = order, Parent = tabs })
+		local holder = new("Frame", {
+			Name = "Tab_" .. id,
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(150, 42),
+			LayoutOrder = order,
+			Parent = tabs,
+		})
 		ui.tabs[id] = { holder = holder, title = title }
 	end
 	for i, c in Shop.Categories do
@@ -857,8 +910,25 @@ local function build()
 	padding(balFace, 12, 0, 14, 0)
 	hlist(balFace, 8, Enum.HorizontalAlignment.Right)
 	coin(balFace, 20, 1)
-	ui.balance = text({ text = "0", font = F.Black, size = 18, frame = UDim2.new(0, 0, 1, 0), auto = Enum.AutomaticSize.X, order = 2, parent = balFace })
-	text({ text = Economy.CurrencyName:upper(), color = T.Gold, font = F.ExtraBold, size = 12, frame = UDim2.new(0, 0, 1, 0), auto = Enum.AutomaticSize.X, order = 3, parent = balFace })
+	ui.balance = text({
+		text = "0",
+		font = F.Black,
+		size = 18,
+		frame = UDim2.fromScale(0, 1),
+		auto = Enum.AutomaticSize.X,
+		order = 2,
+		parent = balFace,
+	})
+	text({
+		text = Economy.CurrencyName:upper(),
+		color = T.Gold,
+		font = F.ExtraBold,
+		size = 12,
+		frame = UDim2.fromScale(0, 1),
+		auto = Enum.AutomaticSize.X,
+		order = 3,
+		parent = balFace,
+	})
 
 	-- Сетка слотов: ширина ячейки — доля ширины сетки, высоту задаёт UIAspectRatioConstraint внутри UIGridLayout.
 	local grid = new("ScrollingFrame", {
@@ -986,9 +1056,13 @@ local function slotAction(item)
 		if state and state.equippedWeapon == item.WeaponId then
 			return { label = "В РУКАХ", style = "Held" }
 		elseif ownsWeapon(item.WeaponId) then
-			return { label = "ЭКИПИРОВАТЬ", style = "Equip", onClick = function()
-				invoke("EquipWeapon", { weaponId = item.WeaponId })
-			end }
+			return {
+				label = "ЭКИПИРОВАТЬ",
+				style = "Equip",
+				onClick = function()
+					invoke("EquipWeapon", { weaponId = item.WeaponId })
+				end,
+			}
 		end
 	elseif item.Kind == "Artifact" then
 		local a = artifactState(item.ArtifactId)
@@ -1004,9 +1078,13 @@ local function slotAction(item)
 	end
 	if view.mode == "bag" then
 		if item.Kind == "Consumable" then
-			return { label = "ИСПОЛЬЗОВАТЬ", style = "Use", onClick = function()
-				invoke("UseItem", { itemId = item.Id })
-			end }
+			return {
+				label = "ИСПОЛЬЗОВАТЬ",
+				style = "Use",
+				onClick = function()
+					invoke("UseItem", { itemId = item.Id })
+				end,
+			}
 		end
 		return { label = ("×%d"):format(stackCount(item.Id)), style = "Held" }
 	end
@@ -1014,9 +1092,13 @@ local function slotAction(item)
 		return { label = "СУМКА ПОЛНА", style = "Held" }
 	end
 	if item.Price == 0 then
-		return { label = "БЕСПЛАТНО", style = "Buy", onClick = function()
-			buy(item, 1)
-		end }
+		return {
+			label = "БЕСПЛАТНО",
+			style = "Buy",
+			onClick = function()
+				buy(item, 1)
+			end,
+		}
 	end
 	-- цена на кнопке; без денег кнопка приглушена, но кликается — сервер ответит «не хватает Col»
 	return {
@@ -1082,7 +1164,15 @@ local function renderSlot(item, order: number)
 		corner(badge, 6)
 		stroke(badge, T.Outline, 1.5)
 		padding(badge, 6, 0, 6, 0)
-		text({ text = "×" .. stackCount(item.Id), font = F.ExtraBold, size = 12, frame = UDim2.new(0, 0, 1, 0), auto = Enum.AutomaticSize.X, z = 3, parent = badge })
+		text({
+			text = "×" .. stackCount(item.Id),
+			font = F.ExtraBold,
+			size = 12,
+			frame = UDim2.fromScale(0, 1),
+			auto = Enum.AutomaticSize.X,
+			z = 3,
+			parent = badge,
+		})
 	end
 
 	-- название
@@ -1113,12 +1203,30 @@ local function renderSlot(item, order: number)
 		position = UDim2.new(0, 8, 1, -8),
 	}, action.onClick)
 	if action.price then
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = btnFace })
+		local row =
+			new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = btnFace })
 		hlist(row, 6, Enum.HorizontalAlignment.Center)
 		coin(row, 16, 1)
-		text({ text = formatNumber(action.price), color = s.text, font = F.Black, size = 17, frame = UDim2.new(0, 0, 1, 0), auto = Enum.AutomaticSize.X, order = 2, parent = row })
+		text({
+			text = formatNumber(action.price),
+			color = s.text,
+			font = F.Black,
+			size = 17,
+			frame = UDim2.fromScale(0, 1),
+			auto = Enum.AutomaticSize.X,
+			order = 2,
+			parent = row,
+		})
 	else
-		text({ text = action.label, color = s.text, font = F.Black, size = 13, frame = UDim2.fromScale(1, 1), align = Enum.TextXAlignment.Center, parent = btnFace })
+		text({
+			text = action.label,
+			color = s.text,
+			font = F.Black,
+			size = 13,
+			frame = UDim2.fromScale(1, 1),
+			align = Enum.TextXAlignment.Center,
+			parent = btnFace,
+		})
 	end
 
 	-- клик по слоту выбирает предмет для полосы характеристик; наведение подсвечивает
@@ -1152,7 +1260,14 @@ local function chip(parent, label: string, order: number)
 	corner(c, 8)
 	stroke(c, T.Outline, 1.5)
 	padding(c, 10, 0, 10, 0)
-	text({ text = label, font = F.Bold, size = 13, frame = UDim2.new(0, 0, 1, 0), auto = Enum.AutomaticSize.X, parent = c })
+	text({
+		text = label,
+		font = F.Bold,
+		size = 13,
+		frame = UDim2.fromScale(0, 1),
+		auto = Enum.AutomaticSize.X,
+		parent = c,
+	})
 end
 
 local function renderInfo(item)
@@ -1169,9 +1284,14 @@ local function renderInfo(item)
 	local actions = {}
 	if view.mode == "shop" and Shop.isStackable(item) then
 		if item.Kind == "Consumable" and stackCount(item.Id) > 0 then
-			table.insert(actions, { label = "ВЫПИТЬ", style = "Use", width = 84, onClick = function()
-				invoke("UseItem", { itemId = item.Id })
-			end })
+			table.insert(actions, {
+				label = "ВЫПИТЬ",
+				style = "Use",
+				width = 84,
+				onClick = function()
+					invoke("UseItem", { itemId = item.Id })
+				end,
+			})
 		end
 		local qty = Shop.MaxBulk
 		local price = item.Price * qty
@@ -1192,19 +1312,52 @@ local function renderInfo(item)
 	end
 
 	-- слева: редкость и название
-	local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(0, 220, 1, 0), Parent = ui.info })
-	text({ text = Shop.RarityNames[item.Rarity] or item.Rarity, color = rarityColor(item), font = F.ExtraBold, size = 11, frame = UDim2.new(1, 0, 0, 16), position = UDim2.fromOffset(0, 8), parent = head })
-	text({ text = Shop.displayName(item), font = F.Black, size = 18, frame = UDim2.new(1, 0, 0, 26), position = UDim2.fromOffset(0, 26), truncate = Enum.TextTruncate.AtEnd, parent = head })
+	local head = new(
+		"Frame",
+		{ Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(0, 220, 1, 0), Parent = ui.info }
+	)
+	text({
+		text = Shop.RarityNames[item.Rarity] or item.Rarity,
+		color = rarityColor(item),
+		font = F.ExtraBold,
+		size = 11,
+		frame = UDim2.new(1, 0, 0, 16),
+		position = UDim2.fromOffset(0, 8),
+		parent = head,
+	})
+	text({
+		text = Shop.displayName(item),
+		font = F.Black,
+		size = 18,
+		frame = UDim2.new(1, 0, 0, 26),
+		position = UDim2.fromOffset(0, 26),
+		truncate = Enum.TextTruncate.AtEnd,
+		parent = head,
+	})
 
 	-- середина: чипы характеристик
-	local chips = new("Frame", { Name = "Chips", BackgroundTransparency = 1, Position = UDim2.fromOffset(232, 0), Size = UDim2.new(1, -232 - actionsW, 1, 0), ClipsDescendants = true, Parent = ui.info })
+	local chips = new("Frame", {
+		Name = "Chips",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(232, 0),
+		Size = UDim2.new(1, -232 - actionsW, 1, 0),
+		ClipsDescendants = true,
+		Parent = ui.info,
+	})
 	hlist(chips, 8)
 	for i, label in chipsOf(item) do
 		chip(chips, label, i)
 	end
 
 	if #actions > 0 then
-		local right = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, actionsW, 1, 0), Parent = ui.info })
+		local right = new("Frame", {
+			Name = "Actions",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.new(0, actionsW, 1, 0),
+			Parent = ui.info,
+		})
 		hlist(right, 8, Enum.HorizontalAlignment.Right)
 		for i, a in actions do
 			local s = BUTTON_STYLES[a.style]
@@ -1218,7 +1371,15 @@ local function renderInfo(item)
 				size = UDim2.fromOffset(a.width, 42),
 				order = i,
 			}, a.onClick)
-			text({ text = a.label, color = s.text, font = F.Black, size = 13, frame = UDim2.fromScale(1, 1), align = Enum.TextXAlignment.Center, parent = f })
+			text({
+				text = a.label,
+				color = s.text,
+				font = F.Black,
+				size = 13,
+				frame = UDim2.fromScale(1, 1),
+				align = Enum.TextXAlignment.Center,
+				parent = f,
+			})
 		end
 	end
 end
@@ -1293,7 +1454,11 @@ function ShopController.open(mode: string, shopId: string?, anchor: BasePart?)
 		TweenService:Create(ui.dim, TweenInfo.new(0.2), { BackgroundTransparency = 0.4 }):Play()
 		local target = ui.scale.Scale
 		ui.scale.Scale = target * 0.94
-		TweenService:Create(ui.scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
+		TweenService:Create(
+			ui.scale,
+			TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = target }
+		):Play()
 	end
 	refresh()
 	task.spawn(invoke, "GetState", nil, true)
@@ -1369,7 +1534,11 @@ function ShopController.init(_combatClient, _cameraController)
 			return
 		end
 		local anchor = prompt.Parent
-		ShopController.open("shop", prompt:GetAttribute(Shop.ShopIdAttribute), if anchor and anchor:IsA("BasePart") then anchor else nil)
+		ShopController.open(
+			"shop",
+			prompt:GetAttribute(Shop.ShopIdAttribute),
+			if anchor and anchor:IsA("BasePart") then anchor else nil
+		)
 	end)
 
 	ContextActionService:BindAction(ACTION_BAG, function(_, inputState)
@@ -1424,7 +1593,11 @@ function ShopController.init(_combatClient, _cameraController)
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if not root or not humanoid or humanoid.Health <= 0 then
 			ShopController.close()
-		elseif view.mode == "shop" and view.anchor and (view.anchor.Position - root.Position).Magnitude > Shop.CloseDistance then
+		elseif
+			view.mode == "shop"
+			and view.anchor
+			and (view.anchor.Position - root.Position).Magnitude > Shop.CloseDistance
+		then
 			ShopController.close()
 			toast("Вы отошли от лавки", false)
 		end

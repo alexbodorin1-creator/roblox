@@ -44,9 +44,6 @@ end
 
 local TownBuilder = {}
 
--- Порядок моделей вдоль +X Blender (OFFSETS в blender_scripts/town_pack.py): по нему находим поворот импорта.
-local PACK_ORDER = { "House1", "House2", "StreetLamp", "Brazier", "Crate", "Barrel", "Bench", "MarketStall" }
-
 ---------------------------------------------------------------------------
 -- Геометрия
 ---------------------------------------------------------------------------
@@ -191,12 +188,24 @@ local function templatesFromModel(loaded: Instance, manifest, cfg)
 			end
 			return list
 		end)())
-		table.insert(report, ("%s: %d мешей, %.1f×%.1f×%.1f"):format(model, #items, thi.X - tlo.X, thi.Y - tlo.Y, thi.Z - tlo.Z))
+		table.insert(
+			report,
+			("%s: %d мешей, %.1f×%.1f×%.1f"):format(
+				model,
+				#items,
+				thi.X - tlo.X,
+				thi.Y - tlo.Y,
+				thi.Z - tlo.Z
+			)
+		)
 	end
 	loaded:Destroy()
 	table.sort(report)
-	return templates, ("импорт: поворот %.0f°, масштаб ×%.3f\n  "):format(math.deg(yaw - math.pi), scale)
-		.. table.concat(report, "\n  ")
+	return templates,
+		("импорт: поворот %.0f°, масштаб ×%.3f\n  "):format(
+			math.deg(yaw - math.pi),
+			scale
+		) .. table.concat(report, "\n  ")
 end
 TownBuilder._templatesFromModel = templatesFromModel -- для проверки на синтетическом импорте
 
@@ -204,7 +213,8 @@ TownBuilder._templatesFromModel = templatesFromModel -- для проверки 
 -- Ищем в ServerStorage.TownPackSource; если её только что импортировали в Workspace —
 -- переносим туда (в мире она не нужна, это лишь источник мешей).
 local function hasPackMeshes(m: Instance): boolean
-	return m:FindFirstChild("House1__Plaster", true) ~= nil and m:FindFirstChild("MarketStall__ClothRust", true) ~= nil
+	return m:FindFirstChild("House1__Plaster", true) ~= nil
+		and m:FindFirstChild("MarketStall__ClothRust", true) ~= nil
 end
 local function findImportedSource(): Instance?
 	local ServerStorage = game:GetService("ServerStorage")
@@ -306,7 +316,11 @@ local function terrain(cfg)
 	for _, r in cfg.Terrain.Paths do
 		paint(r, M.Ground, g + 22)
 	end
-	return ("рельеф: выровнено %d зон, улиц %d, троп %d"):format(#cfg.Terrain.Flatten, #cfg.Terrain.Streets, #cfg.Terrain.Paths)
+	return ("рельеф: выровнено %d зон, улиц %d, троп %d"):format(
+		#cfg.Terrain.Flatten,
+		#cfg.Terrain.Streets,
+		#cfg.Terrain.Paths
+	)
 end
 
 ---------------------------------------------------------------------------
@@ -392,7 +406,10 @@ function TownBuilder.build(opts)
 
 	if opts.terrain then
 		if workspace:FindFirstChild("BlockTown", true) then
-			table.insert(lines, "рельеф не трогаю: город блочный (Config/BlockTown)")
+			table.insert(
+				lines,
+				"рельеф не трогаю: город блочный (Config/BlockTown)"
+			)
 		else
 			table.insert(lines, terrain(cfg))
 		end
@@ -414,7 +431,11 @@ function TownBuilder.build(opts)
 	end
 	local usingProxies = templates == nil
 	if usingProxies then
-		table.insert(lines, info and ("⚠ " .. info .. " — ставлю макеты") or "ассета нет (AssetId = 0) — ставлю макеты")
+		table.insert(
+			lines,
+			info and ("⚠ " .. info .. " — ставлю макеты")
+				or "ассета нет (AssetId = 0) — ставлю макеты"
+		)
 		templates = proxyTemplates(manifest)
 	else
 		table.insert(lines, info)
@@ -447,7 +468,10 @@ function TownBuilder.build(opts)
 				spread = math.max(spread, math.abs(groundAt(corner[1], corner[2], y) - y))
 			end
 			if spread > 1.5 then
-				table.insert(floatWarn, ("%s: перепад земли под моделью %.1f"):format(m.Name, spread))
+				table.insert(
+					floatWarn,
+					("%s: перепад земли под моделью %.1f"):format(m.Name, spread)
+				)
 			end
 		end
 		if i % 15 == 0 then
@@ -464,7 +488,14 @@ function TownBuilder.build(opts)
 		table.insert(countText, model .. "×" .. n)
 	end
 	table.sort(countText)
-	table.insert(lines, ("поставлено %d: %s → %s"):format(placed, table.concat(countText, ", "), folder:GetFullName()))
+	table.insert(
+		lines,
+		("поставлено %d: %s → %s"):format(
+			placed,
+			table.concat(countText, ", "),
+			folder:GetFullName()
+		)
+	)
 	if next(missing) then
 		local list = {}
 		for k in missing do
@@ -483,14 +514,24 @@ function TownBuilder.build(opts)
 			for si, r in cfg.Terrain.Streets do
 				local o = overlap(fp, r)
 				if o > 3.5 then
-					table.insert(blockers, ("%s залезает на улицу #%d на %.1f"):format(p.Name or p.Model, si, o))
+					table.insert(
+						blockers,
+						("%s залезает на улицу #%d на %.1f"):format(p.Name or p.Model, si, o)
+					)
 				end
 			end
 			for _, q in cfg.Placements do
 				if q ~= p and BIG[q.Model] and manifest[q.Model] then
 					local o = overlap(fp, footprint(manifest[q.Model], q))
 					if o > 0.5 and (p.Name or "") < (q.Name or "") then
-						table.insert(blockers, ("%s пересекается с %s на %.1f"):format(p.Name or p.Model, q.Name or q.Model, o))
+						table.insert(
+							blockers,
+							("%s пересекается с %s на %.1f"):format(
+								p.Name or p.Model,
+								q.Name or q.Model,
+								o
+							)
+						)
 					end
 				end
 			end
@@ -507,7 +548,10 @@ function TownBuilder.build(opts)
 					for _, p in cfg.Placements do
 						local mi = manifest[p.Model]
 						if mi and overlap(footprint(mi, p), ob) > 0.5 then
-							table.insert(blockers, ("%s задевает %s"):format(p.Name or p.Model, child.Name))
+							table.insert(
+								blockers,
+								("%s задевает %s"):format(p.Name or p.Model, child.Name)
+							)
 						end
 					end
 				end
@@ -515,9 +559,15 @@ function TownBuilder.build(opts)
 		end
 	end
 	if #blockers > 0 then
-		table.insert(lines, "⚠ проходы/пересечения:\n  " .. table.concat(blockers, "\n  "))
+		table.insert(
+			lines,
+			"⚠ проходы/пересечения:\n  " .. table.concat(blockers, "\n  ")
+		)
 	else
-		table.insert(lines, "проходы свободны: крупные модели не перекрывают улицы и старые постройки")
+		table.insert(
+			lines,
+			"проходы свободны: крупные модели не перекрывают улицы и старые постройки"
+		)
 	end
 	for _, w in floatWarn do
 		table.insert(lines, "⚠ " .. w)
@@ -534,7 +584,8 @@ function TownBuilder.build(opts)
 	-- Фонари (плафоны), тени только у ключевых источников, мелкий декор без коллизий (Config/Visuals.Lamps).
 	local okTune, tune = pcall(function()
 		local tools = script.Parent or game:GetService("ServerScriptService").Server.Tools
-		local tuner = tools:FindFirstChild("LightingTuner") or game:GetService("ServerScriptService").Server.Tools.LightingTuner
+		local tuner = tools:FindFirstChild("LightingTuner")
+			or game:GetService("ServerScriptService").Server.Tools.LightingTuner
 		return require(if isEditMode() then tuner:Clone() else tuner).apply()
 	end)
 	table.insert(lines, if okTune then tune else "⚠ LightingTuner: " .. tostring(tune))
@@ -555,7 +606,11 @@ function TownBuilder.ensure()
 	if node and node:GetAttribute("Proxies") and findImportedSource() then
 		return TownBuilder.build({ terrain = false }) -- макеты → меши из импорта
 	end
-	if node and node:GetAttribute("AssetId") == want and node:GetAttribute("LayoutVersion") == layoutVersion(cfg) then
+	if
+		node
+		and node:GetAttribute("AssetId") == want
+		and node:GetAttribute("LayoutVersion") == layoutVersion(cfg)
+	then
 		return "актуально"
 	end
 	if node and want == 0 then

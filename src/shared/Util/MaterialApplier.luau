@@ -53,7 +53,12 @@ function MaterialApplier.ensureVariants(): number
 		end)
 		enabledVariants[v.Name] = ok
 		if not ok then
-			warn("[Материалы] не удалось создать MaterialVariant " .. v.Name .. ": " .. tostring(err))
+			warn(
+				"[Материалы] не удалось создать MaterialVariant "
+					.. v.Name
+					.. ": "
+					.. tostring(err)
+			)
 		end
 	end
 	return created
@@ -105,7 +110,11 @@ function MaterialApplier.init()
 	if world then
 		local _, unknown = MaterialApplier.applyTree(world)
 		if unknown > 0 then
-			warn(("[Материалы] деталей с неизвестным MaterialKey: %d"):format(unknown))
+			warn(
+				("[Материалы] деталей с неизвестным MaterialKey: %d"):format(
+					unknown
+				)
+			)
 		end
 	end
 end

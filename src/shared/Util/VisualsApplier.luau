@@ -85,14 +85,20 @@ function VisualsApplier.apply(): string
 	pcall(function()
 		technology = Lighting.Technology.Name
 	end)
-	local text = ("[Графика] свет %.1f ч / широта %d°, атмосфера, цветокоррекция, рельеф %d материалов, листва %d деталей; Technology: %s (нужно %s)")
-		:format(cfg.Lighting.ClockTime, cfg.Lighting.GeographicLatitude, (function()
+	local text = ("[Графика] свет %.1f ч / широта %d°, атмосфера, цветокоррекция, рельеф %d материалов, листва %d деталей; Technology: %s (нужно %s)"):format(
+		cfg.Lighting.ClockTime,
+		cfg.Lighting.GeographicLatitude,
+		(function()
 			local n = 0
 			for _ in cfg.Terrain.Colors do
 				n += 1
 			end
 			return n
-		end)(), foliage, technology, cfg.Technology)
+		end)(),
+		foliage,
+		technology,
+		cfg.Technology
+	)
 	return text
 end
 

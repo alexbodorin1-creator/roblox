@@ -18,7 +18,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local Anim = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("AnimationsConfig"))
+local Anim =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("AnimationsConfig"))
 
 local player = Players.LocalPlayer
 local Cam = Anim.Camera

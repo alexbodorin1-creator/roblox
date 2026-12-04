@@ -87,7 +87,8 @@ local function makeGrid(cfg, data)
 				elseif h < cfg.WalkableMax then
 					l = math.floor(h + 0.5)
 				else
-					l = cfg.WalkableMax + cfg.TerraceStep * math.floor((h - cfg.WalkableMax) / cfg.TerraceStep + 0.5)
+					l = cfg.WalkableMax
+						+ cfg.TerraceStep * math.floor((h - cfg.WalkableMax) / cfg.TerraceStep + 0.5)
 				end
 				level[i][j] = l
 				local m = mat[i][j]
@@ -103,7 +104,17 @@ local function makeGrid(cfg, data)
 			end
 		end
 	end
-	return { nx = nx, nz = nz, c = c, ox = ox, oz = oz, level = level, kind = kind, raw = raw, excluded = excluded }
+	return {
+		nx = nx,
+		nz = nz,
+		c = c,
+		ox = ox,
+		oz = oz,
+		level = level,
+		kind = kind,
+		raw = raw,
+		excluded = excluded,
+	}
 end
 
 local function cellAt(grid, x: number, z: number)
@@ -213,7 +224,8 @@ local function buildBlocks(cfg, grid, folder)
 		for _, sx in cuts(x0, x1, cfg.Tile) do
 			for _, sz in cuts(z0, z1, cfg.Tile) do
 				-- детерминированный разброс яркости по позиции блока (естественнее строгой шахматки)
-				local n = math.abs(math.sin(sx[1] * 12.9898 + sz[1] * 78.233 + r.level * 3.7) * 43758.5453) % 1
+				local n = math.abs(math.sin(sx[1] * 12.9898 + sz[1] * 78.233 + r.level * 3.7) * 43758.5453)
+					% 1
 				local color = shade(base, n * style.Checker)
 				local odd = n > 0.5
 				local w, d = sx[2] - sx[1], sz[2] - sz[1]
@@ -223,12 +235,35 @@ local function buildBlocks(cfg, grid, folder)
 					local capBottom = r.level - cfg.CapThickness
 					local bh = capBottom - cfg.Bottom
 					local body = cfg.Body
-					part(Vector3.new(w, bh, d), Vector3.new(cx, cfg.Bottom + bh / 2, cz), body.Material,
-						if odd then shade(body.Color, body.Checker) else body.Color, "Body", r.kind, r.level)
-					part(Vector3.new(w, cfg.CapThickness, d), Vector3.new(cx, capBottom + cfg.CapThickness / 2, cz), style.Material, color, r.kind, r.kind, r.level)
+					part(
+						Vector3.new(w, bh, d),
+						Vector3.new(cx, cfg.Bottom + bh / 2, cz),
+						body.Material,
+						if odd then shade(body.Color, body.Checker) else body.Color,
+						"Body",
+						r.kind,
+						r.level
+					)
+					part(
+						Vector3.new(w, cfg.CapThickness, d),
+						Vector3.new(cx, capBottom + cfg.CapThickness / 2, cz),
+						style.Material,
+						color,
+						r.kind,
+						r.kind,
+						r.level
+					)
 				else
 					local h = r.level - cfg.Bottom
-					part(Vector3.new(w, h, d), Vector3.new(cx, cfg.Bottom + h / 2, cz), style.Material, color, r.kind, r.kind, r.level)
+					part(
+						Vector3.new(w, h, d),
+						Vector3.new(cx, cfg.Bottom + h / 2, cz),
+						style.Material,
+						color,
+						r.kind,
+						r.kind,
+						r.level
+					)
 				end
 			end
 		end
@@ -350,7 +385,13 @@ function BlockWorldBuilder.build()
 
 	-- 1. посадка объектов (пока террейн ещё есть — запоминаем исходную землю)
 	local moved, total = resnap(cfg, grid)
-	table.insert(lines, ("посажено на блоки: %d из %d объектов вне города"):format(moved, total))
+	table.insert(
+		lines,
+		("посажено на блоки: %d из %d объектов вне города"):format(
+			moved,
+			total
+		)
+	)
 
 	-- 2. блоки
 	local parentPath = table.clone(cfg.FolderPath)
@@ -383,7 +424,15 @@ function BlockWorldBuilder.build()
 		table.insert(kl, ("%s %d"):format(k, n))
 	end
 	table.sort(kl)
-	table.insert(lines, ("блоков %d; клеток: %s; уровни: %s → %s"):format(blocks, table.concat(kl, ", "), table.concat(ll, " "), folder:GetFullName()))
+	table.insert(
+		lines,
+		("блоков %d; клеток: %s; уровни: %s → %s"):format(
+			blocks,
+			table.concat(kl, ", "),
+			table.concat(ll, " "),
+			folder:GetFullName()
+		)
+	)
 
 	-- 3. террейн
 	table.insert(lines, clearTerrain(data))

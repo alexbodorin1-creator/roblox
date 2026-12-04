@@ -33,7 +33,11 @@ local CameraController
 local CombatClient
 
 local function tween(instance: Instance, time: number, props)
-	local t = TweenService:Create(instance, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	local t = TweenService:Create(
+		instance,
+		TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		props
+	)
 	t:Play()
 	return t
 end
@@ -254,7 +258,9 @@ local function startGlowFlicker()
 			task.wait(0.05 + math.random() * 0.06)
 			for _, part in CollectionService:GetTagged(tag) do
 				if part:IsA("BasePart") then
-					part.LocalTransparencyModifier = if math.random() < 0.12 then 0.85 else math.random() * 0.35
+					part.LocalTransparencyModifier = if math.random() < 0.12
+						then 0.85
+						else math.random() * 0.35
 				end
 			end
 		end

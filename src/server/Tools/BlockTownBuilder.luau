@@ -103,7 +103,12 @@ local function rectangles(grid)
 			if not used[i][j] then
 				local k, l = grid.kind[i][j], grid.level[i][j]
 				local w = 1
-				while i + w <= grid.nx and not used[i + w][j] and grid.kind[i + w][j] == k and grid.level[i + w][j] == l do
+				while
+					i + w <= grid.nx
+					and not used[i + w][j]
+					and grid.kind[i + w][j] == k
+					and grid.level[i + w][j] == l
+				do
 					w += 1
 				end
 				local h = 1
@@ -210,23 +215,57 @@ local function buildTower(cfg, folder)
 		local w, h = tier[1], tier[2]
 		local rot = CFrame.Angles(0, if k % 2 == 0 then math.rad(45) else 0, 0)
 		local base = CFrame.new(t.Position.X, y + h / 2, t.Position.Z) * rot
-		part(Vector3.new(w, h, w), base, if k % 2 == 0 then t.StoneDark else t.Stone, Enum.Material.Slate, "Tier" .. k)
+		part(
+			Vector3.new(w, h, w),
+			base,
+			if k % 2 == 0 then t.StoneDark else t.Stone,
+			Enum.Material.Slate,
+			"Tier" .. k
+		)
 		-- карниз и светящийся пояс на стыке ярусов
-		part(Vector3.new(w + 6, 3, w + 6), base * CFrame.new(0, h / 2 - 1.5, 0), t.StoneDark, Enum.Material.Slate, "Ledge" .. k)
-		local glow = part(Vector3.new(w + 1, 1.2, w + 1), base * CFrame.new(0, h / 2 - 5, 0), t.Glow, Enum.Material.Neon, "Glow" .. k)
+		part(
+			Vector3.new(w + 6, 3, w + 6),
+			base * CFrame.new(0, h / 2 - 1.5, 0),
+			t.StoneDark,
+			Enum.Material.Slate,
+			"Ledge" .. k
+		)
+		local glow = part(
+			Vector3.new(w + 1, 1.2, w + 1),
+			base * CFrame.new(0, h / 2 - 5, 0),
+			t.Glow,
+			Enum.Material.Neon,
+			"Glow" .. k
+		)
 		glow:SetAttribute("MaterialKey", "GlowCrystal")
 		-- узкие «окна»-прорези на четырёх гранях
 		for s = 0, 3 do
 			local face = rot * CFrame.Angles(0, s * math.pi / 2, 0)
-			part(Vector3.new(w * 0.12, h * 0.45, 0.6), CFrame.new(t.Position.X, y + h * 0.5, t.Position.Z) * face * CFrame.new(0, 0, -w / 2 - 0.1),
-				t.Glow, Enum.Material.Neon, "Slit" .. k .. "_" .. s)
+			part(
+				Vector3.new(w * 0.12, h * 0.45, 0.6),
+				CFrame.new(t.Position.X, y + h * 0.5, t.Position.Z) * face * CFrame.new(0, 0, -w / 2 - 0.1),
+				t.Glow,
+				Enum.Material.Neon,
+				"Slit" .. k .. "_" .. s
+			)
 		end
 		y += h
 	end
 	local top = t.Tiers[#t.Tiers][1]
-	local spire = part(Vector3.new(top * 0.35, t.SpireHeight, top * 0.35), CFrame.new(t.Position.X, y + t.SpireHeight / 2, t.Position.Z) * CFrame.Angles(0, math.rad(45), 0),
-		t.Stone, Enum.Material.Slate, "Spire")
-	local beacon = part(Vector3.new(8, 8, 8), spire.CFrame * CFrame.new(0, t.SpireHeight / 2 + 4, 0), t.Glow, Enum.Material.Neon, "Beacon")
+	local spire = part(
+		Vector3.new(top * 0.35, t.SpireHeight, top * 0.35),
+		CFrame.new(t.Position.X, y + t.SpireHeight / 2, t.Position.Z) * CFrame.Angles(0, math.rad(45), 0),
+		t.Stone,
+		Enum.Material.Slate,
+		"Spire"
+	)
+	local beacon = part(
+		Vector3.new(8, 8, 8),
+		spire.CFrame * CFrame.new(0, t.SpireHeight / 2 + 4, 0),
+		t.Glow,
+		Enum.Material.Neon,
+		"Beacon"
+	)
 	local light = Instance.new("PointLight")
 	light.Range = 60
 	light.Brightness = 3
@@ -274,7 +313,10 @@ local function resnap(cfg, grid)
 								end
 							end
 							if hi ~= lo then
-								table.insert(straddle, ("%s/%s (уровни %d–%d)"):format(group.Name, child.Name, lo, hi))
+								table.insert(
+									straddle,
+									("%s/%s (уровни %d–%d)"):format(group.Name, child.Name, lo, hi)
+								)
 							end
 						end
 					end
@@ -293,13 +335,22 @@ end
 local function clearTerrain(cfg)
 	local b = cfg.Bounds
 	local T = workspace.Terrain
-	local region = Region3.new(Vector3.new(b[1], cfg.ClearTerrain.YFrom, b[2]), Vector3.new(b[3], cfg.ClearTerrain.YTo, b[4]))
+	local region = Region3.new(
+		Vector3.new(b[1], cfg.ClearTerrain.YFrom, b[2]),
+		Vector3.new(b[3], cfg.ClearTerrain.YTo, b[4])
+	)
 	local note = ""
 	if not ServerStorage:FindFirstChild("MapBackup_BeforeBlockTown") then
-		local copy = T:CopyRegion(Region3int16.new(
-			Vector3int16.new(math.floor(b[1] / 4), math.floor(-16 / 4), math.floor(b[2] / 4)),
-			Vector3int16.new(math.ceil(b[3] / 4), math.ceil(cfg.ClearTerrain.YTo / 4), math.ceil(b[4] / 4))
-		))
+		local copy = T:CopyRegion(
+			Region3int16.new(
+				Vector3int16.new(math.floor(b[1] / 4), math.floor(-16 / 4), math.floor(b[2] / 4)),
+				Vector3int16.new(
+					math.ceil(b[3] / 4),
+					math.ceil(cfg.ClearTerrain.YTo / 4),
+					math.ceil(b[4] / 4)
+				)
+			)
+		)
 		copy.Name = "MapBackup_BeforeBlockTown"
 		copy:SetAttribute("Corner", Vector3.new(math.floor(b[1] / 4) * 4, -16, math.floor(b[2] / 4) * 4))
 		copy.Parent = ServerStorage
@@ -344,12 +395,29 @@ function BlockTownBuilder.build(opts)
 		table.insert(area, ("%s %d"):format(k, n * grid.c * grid.c))
 	end
 	table.sort(area)
-	table.insert(lines, ("блоков %d (площадь, стад²: %s), башня %d деталей → %s"):format(blocks, table.concat(area, ", "), towerParts, folder:GetFullName()))
+	table.insert(
+		lines,
+		("блоков %d (площадь, стад²: %s), башня %d деталей → %s"):format(
+			blocks,
+			table.concat(area, ", "),
+			towerParts,
+			folder:GetFullName()
+		)
+	)
 
 	local moved, straddle = resnap(cfg, grid)
-	table.insert(lines, ("поднято на уровни: %d%s"):format(#moved, if #moved > 0 then " (" .. table.concat(moved, ", ") .. ")" else ""))
+	table.insert(
+		lines,
+		("поднято на уровни: %d%s"):format(
+			#moved,
+			if #moved > 0 then " (" .. table.concat(moved, ", ") .. ")" else ""
+		)
+	)
 	if #straddle > 0 then
-		table.insert(lines, "⚠ стоят на перепаде уровней: " .. table.concat(straddle, ", "))
+		table.insert(
+			lines,
+			"⚠ стоят на перепаде уровней: " .. table.concat(straddle, ", ")
+		)
 	end
 
 	if isEditMode() then

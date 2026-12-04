@@ -92,13 +92,21 @@ function InputController.init(combatClient, cameraController)
 		Enum.KeyCode.ButtonL2
 	)
 	ContextActionService:BindAction(ACTION_DASH, onDash, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonB)
-	ContextActionService:BindAction(ACTION_SPRINT, onSprint, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+	ContextActionService:BindAction(
+		ACTION_SPRINT,
+		onSprint,
+		true,
+		Enum.KeyCode.LeftShift,
+		Enum.KeyCode.ButtonL3
+	)
 	-- Shift-Lock только для мыши: на тач-экранах и геймпаде он не нужен.
 	ContextActionService:BindAction(ACTION_SHIFTLOCK, onShiftLock, false, Enum.KeyCode.LeftAlt)
 	-- Tab: освободить/вернуть курсор, не выключая Shift-Lock. Через InputBegan, а не ContextActionService:
 	-- Tab забирает встроенный список игроков, и действие CAS до нас не доходит.
 	game:GetService("UserInputService").InputBegan:Connect(function(input)
-		if input.KeyCode == Enum.KeyCode.Tab and not game:GetService("UserInputService"):GetFocusedTextBox() then
+		if
+			input.KeyCode == Enum.KeyCode.Tab and not game:GetService("UserInputService"):GetFocusedTextBox()
+		then
 			CameraController.toggleCursorFree()
 		end
 	end)

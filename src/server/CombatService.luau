@@ -83,7 +83,10 @@ function CombatService.hitArea(player: Player, opts): number
 			local pos = enemy.root.Position
 			if Hitbox.inCone(origin, opts.direction, pos, opts.range, opts.angle) then
 				seen[enemy.model] = true
-				table.insert(candidates, { enemy = enemy, model = enemy.model, distance = (pos - origin).Magnitude })
+				table.insert(
+					candidates,
+					{ enemy = enemy, model = enemy.model, distance = (pos - origin).Magnitude }
+				)
 			end
 		end
 	end
@@ -91,7 +94,10 @@ function CombatService.hitArea(player: Player, opts): number
 	for other, otherSession in SessionService.getAll() do
 		if other ~= player and SessionService.isAlive(otherSession) and not seen[otherSession.character] then
 			local pos = otherSession.root.Position
-			if Hitbox.inCone(origin, opts.direction, pos, opts.range, opts.angle) and PvpService.canDamage(player, other) then
+			if
+				Hitbox.inCone(origin, opts.direction, pos, opts.range, opts.angle)
+				and PvpService.canDamage(player, other)
+			then
 				seen[otherSession.character] = true
 				table.insert(candidates, {
 					victim = other,
@@ -128,7 +134,11 @@ function CombatService.hitArea(player: Player, opts): number
 					contributors = EnemyService.getTopContributors(enemy, 5),
 				})
 				if result.staggered then
-					send(player, { kind = Kind.TargetStaggered, target = enemy.model, duration = result.staggerDuration })
+					send(player, {
+						kind = Kind.TargetStaggered,
+						target = enemy.model,
+						duration = result.staggerDuration,
+					})
 				end
 				if result.died then
 					send(player, { kind = Kind.TargetDied, target = enemy.model })
@@ -152,7 +162,10 @@ function CombatService.hitArea(player: Player, opts): number
 				SessionService.stun(attackerSession, Combat.Parry.AttackerStunDuration)
 				if reflected > 0 then
 					local counter = SessionService.applyDamage(attackerSession, reflected)
-					send(player, { kind = Kind.Damaged, damage = counter, position = attackerSession.root.Position })
+					send(
+						player,
+						{ kind = Kind.Damaged, damage = counter, position = attackerSession.root.Position }
+					)
 				end
 				send(player, { kind = Kind.AttackParried, duration = Combat.Parry.AttackerStunDuration })
 			elseif result == "Hit" or result == "Blocked" or result == "GuardBroken" then
@@ -212,7 +225,9 @@ local function onAttackRequest(player: Player, aim: any)
 
 	session.comboIndex = index
 	session.nextAttackAt = t + hit.Recovery
-	session.comboExpiresAt = if index >= #weapon.Combo then session.nextAttackAt else t + hit.Recovery + weapon.ComboWindow
+	session.comboExpiresAt = if index >= #weapon.Combo
+		then session.nextAttackAt
+		else t + hit.Recovery + weapon.ComboWindow
 
 	-- Направление удара: от клиента (автонаведение), но не дальше MaxAimDeviation
 	-- от реального взгляда персонажа на сервере.

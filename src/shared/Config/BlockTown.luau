@@ -27,12 +27,42 @@ BlockTown.ClearTerrain = { YFrom = -4, YTo = 80 }
 -- Вид блоков. Tile — макс. размер одного блока (видимые швы сетки), Checker — второй тон шахматки.
 -- Стиль: спокойные тёплые поверхности без «реалистичного шума» — на мостовой читаются тени и свет фонарей.
 BlockTown.Kinds = {
-	Street = { Material = Enum.Material.Sandstone, Color = Color3.fromRGB(206, 184, 146), Checker = Color3.fromRGB(198, 177, 140), Tile = 8 },
-	Plaza = { Material = Enum.Material.Sandstone, Color = Color3.fromRGB(214, 192, 154), Checker = Color3.fromRGB(206, 185, 148), Tile = 8 },
-	Lawn = { Material = Enum.Material.Grass, Color = Color3.fromRGB(96, 128, 72), Checker = Color3.fromRGB(92, 123, 69), Tile = 24 },
-	Curb = { Material = Enum.Material.Concrete, Color = Color3.fromRGB(190, 182, 166), Checker = Color3.fromRGB(184, 176, 160), Tile = 12 },
-	Terrace = { Material = Enum.Material.Sandstone, Color = Color3.fromRGB(200, 164, 128), Checker = Color3.fromRGB(192, 158, 122), Tile = 8 },
-	Step = { Material = Enum.Material.Concrete, Color = Color3.fromRGB(190, 182, 166), Checker = Color3.fromRGB(184, 176, 160), Tile = 8 },
+	Street = {
+		Material = Enum.Material.Sandstone,
+		Color = Color3.fromRGB(206, 184, 146),
+		Checker = Color3.fromRGB(198, 177, 140),
+		Tile = 8,
+	},
+	Plaza = {
+		Material = Enum.Material.Sandstone,
+		Color = Color3.fromRGB(214, 192, 154),
+		Checker = Color3.fromRGB(206, 185, 148),
+		Tile = 8,
+	},
+	Lawn = {
+		Material = Enum.Material.Grass,
+		Color = Color3.fromRGB(96, 128, 72),
+		Checker = Color3.fromRGB(92, 123, 69),
+		Tile = 24,
+	},
+	Curb = {
+		Material = Enum.Material.Concrete,
+		Color = Color3.fromRGB(190, 182, 166),
+		Checker = Color3.fromRGB(184, 176, 160),
+		Tile = 12,
+	},
+	Terrace = {
+		Material = Enum.Material.Sandstone,
+		Color = Color3.fromRGB(200, 164, 128),
+		Checker = Color3.fromRGB(192, 158, 122),
+		Tile = 8,
+	},
+	Step = {
+		Material = Enum.Material.Concrete,
+		Color = Color3.fromRGB(190, 182, 166),
+		Checker = Color3.fromRGB(184, 176, 160),
+		Tile = 8,
+	},
 }
 
 local Z = {}

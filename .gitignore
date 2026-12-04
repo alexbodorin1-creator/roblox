@@ -1,4 +1,5 @@
 # Сборка Rojo (генерируется: rojo build -o popa.rbxlx)
 popa.rbxlx
+build.rbxlx
 # Резервные копии Blender
 *.blend1

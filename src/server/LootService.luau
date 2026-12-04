@@ -135,6 +135,10 @@ function LootService.grantKill(player: Player, enemyId: string)
 		end
 	end
 
+	if xp > 0 or #drops > 0 then
+		PlayerData.saveSoon(player)
+	end
+
 	if (xp > 0 or #drops > 0) and player.Parent then
 		lootDropped:FireClient(player, {
 			xp = xp,

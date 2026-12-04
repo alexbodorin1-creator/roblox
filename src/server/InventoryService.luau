@@ -100,6 +100,7 @@ function InventoryService.add(player: Player, itemId: string, equipped: boolean?
 
 	table.insert(profile.Inventory, item)
 	refresh(player)
+	PlayerData.saveSoon(player)
 
 	return item
 end
@@ -117,6 +118,7 @@ function InventoryService.remove(player: Player, uid: string)
 
 	table.remove(profile.Inventory, index)
 	refresh(player)
+	PlayerData.saveSoon(player)
 
 	return true
 end
@@ -138,6 +140,7 @@ function InventoryService.setEquipped(player: Player, uid: string, equipped: boo
 
 	item.equipped = equipped
 	refresh(player)
+	PlayerData.saveSoon(player)
 
 	return true
 end

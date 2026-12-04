@@ -643,7 +643,9 @@ local function render(dt: number)
 		ui.state.Text = ""
 	end
 
-	ui.crosshair.Visible = CameraController ~= nil and CameraController.isShiftLock() and not CameraController.isCursorReleased()
+	ui.crosshair.Visible = CameraController ~= nil
+		and CameraController.isShiftLock()
+		and not CameraController.isCursorReleased()
 
 	-- Money: плавная «прокрутка» к новому балансу.
 	local diff = money.target - money.shown
@@ -676,10 +678,15 @@ local function render(dt: number)
 	if targetHumanoid and t < target.untilTime then
 		local ratio = math.clamp(targetHumanoid.Health / math.max(targetHumanoid.MaxHealth, 1), 0, 1)
 		ui.targetPanel.Visible = true
-		ui.targetName.Text = ("%s   %d / %d"):format(target.name, math.ceil(targetHumanoid.Health), math.floor(targetHumanoid.MaxHealth))
+		ui.targetName.Text = ("%s   %d / %d"):format(
+			target.name,
+			math.ceil(targetHumanoid.Health),
+			math.floor(targetHumanoid.MaxHealth)
+		)
 		ui.targetFill.Size = UDim2.fromScale(ratio, 1)
 		local current = ui.targetTrail.Size.X.Scale
-		ui.targetTrail.Size = UDim2.fromScale(if current < ratio then ratio else lerp(current, ratio, math.min(dt * 2.5, 1)), 1)
+		ui.targetTrail.Size =
+			UDim2.fromScale(if current < ratio then ratio else lerp(current, ratio, math.min(dt * 2.5, 1)), 1)
 		if targetHumanoid.Health <= 0 then
 			target.untilTime = math.min(target.untilTime, t + 1)
 		end

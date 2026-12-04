@@ -80,7 +80,8 @@ local function buildFallbackRig(config): Model
 		part("Left Arm", Vector3.new(1, 2, 1), CFrame.new(-1.5, 0, 0)),
 		part("Legs", Vector3.new(2, 2, 1), CFrame.new(0, -2, 0)),
 	}
-	local offsets = { CFrame.new(0, 1.6, 0), CFrame.new(1.5, 0, 0), CFrame.new(-1.5, 0, 0), CFrame.new(0, -2, 0) }
+	local offsets =
+		{ CFrame.new(0, 1.6, 0), CFrame.new(1.5, 0, 0), CFrame.new(-1.5, 0, 0), CFrame.new(0, -2, 0) }
 	for i, p in pieces do
 		p.CFrame = root.CFrame * offsets[i]
 		local weld = Instance.new("WeldConstraint")
@@ -108,7 +109,10 @@ local function buildRig(config): Model
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
 	if not ok or not model then
-		warn("[Башня] не удалось создать R15-риг моба, используем блочный: " .. tostring(model))
+		warn(
+			"[Башня] не удалось создать R15-риг моба, используем блочный: "
+				.. tostring(model)
+		)
 		model = buildFallbackRig(config)
 	end
 	model.Name = config.Id
@@ -179,7 +183,6 @@ local function setHighlight(enemy, color: Color3?)
 		h.Enabled = false
 	end
 end
-
 
 ---------------------------------------------------------------------------
 -- Регистрация, смерть, награда, респавн
@@ -682,7 +685,9 @@ end
 local function startPatrolWait(enemy, t: number)
 	local config = enemy.config
 	enemy.state = "Idle"
-	enemy.stateUntil = t + config.PatrolWaitMin + math.random() * (config.PatrolWaitMax - config.PatrolWaitMin)
+	enemy.stateUntil = t
+		+ config.PatrolWaitMin
+		+ math.random() * (config.PatrolWaitMax - config.PatrolWaitMin)
 end
 
 local function think(enemy, dt: number)
@@ -755,10 +760,16 @@ local function think(enemy, dt: number)
 		end
 
 		-- Idle ↔ Patrol вокруг точки спавна.
-		if state == "Idle" and t >= enemy.stateUntil and config.PatrolRadius > 0 and not config.Stationary then
+		if
+			state == "Idle"
+			and t >= enemy.stateUntil
+			and config.PatrolRadius > 0
+			and not config.Stationary
+		then
 			local angle = math.random() * math.pi * 2
 			local radius = config.PatrolRadius * (0.4 + math.random() * 0.6)
-			enemy.patrolPoint = enemy.spawnCFrame.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius
+			enemy.patrolPoint = enemy.spawnCFrame.Position
+				+ Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius
 			enemy.state = "Patrol"
 			enemy.stateUntil = t + PATROL_TIMEOUT
 			enemy.nextMoveAt = 0
@@ -781,7 +792,8 @@ local function think(enemy, dt: number)
 		startTelegraph(enemy, targetPosition)
 	elseif not config.Stationary and distance > config.AttackRange * 0.6 then
 		-- Каждый моб подходит к своей точке вокруг цели — группа окружает, а не слипается.
-		local slot = Vector3.new(math.cos(enemy.slotAngle), 0, math.sin(enemy.slotAngle)) * (config.AttackRange * 0.45)
+		local slot = Vector3.new(math.cos(enemy.slotAngle), 0, math.sin(enemy.slotAngle))
+			* (config.AttackRange * 0.45)
 		moveTo(enemy, targetPosition + slot, t)
 	else
 		stop(enemy)

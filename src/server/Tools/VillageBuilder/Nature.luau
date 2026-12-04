@@ -39,18 +39,37 @@ local function clearOf(x: number, z: number, obstacles, roads, roadClear: number
 end
 
 -- Низкополигональное дерево: ствол + 2–4 пересекающихся бруска кроны
-function Nature.tree(parent, pos: Vector3, rnd: Random, scale: number, leaves: { Color3 }, trunkC: Color3, collide: boolean?)
+function Nature.tree(
+	parent,
+	pos: Vector3,
+	rnd: Random,
+	scale: number,
+	leaves: { Color3 },
+	trunkC: Color3,
+	collide: boolean?
+)
 	local t = folder(parent, "Tree")
 	local h = rnd:NextNumber(7, 10) * scale
 	local tw = rnd:NextNumber(1.4, 2) * scale
-	part(t, { Name = "Trunk", Size = V3(tw, h, tw), CFrame = CFrame.new(pos + V3(0, h / 2, 0)) * CFrame.Angles(0, rnd:NextNumber(0, math.pi), 0), Material = Enum.Material.Wood, Color = trunkC, Collide = collide ~= false })
+	part(t, {
+		Name = "Trunk",
+		Size = V3(tw, h, tw),
+		CFrame = CFrame.new(pos + V3(0, h / 2, 0)) * CFrame.Angles(0, rnd:NextNumber(0, math.pi), 0),
+		Material = Enum.Material.Wood,
+		Color = trunkC,
+		Collide = collide ~= false,
+	})
 	local n = rnd:NextInteger(2, 4)
 	local base = leaves[rnd:NextInteger(1, #leaves)]
 	for i = 1, n do
 		local sx = rnd:NextNumber(6, 10) * scale
 		local sz = rnd:NextNumber(6, 10) * scale
 		local sy = rnd:NextNumber(3.5, 6) * scale
-		local off = V3(rnd:NextNumber(-1.5, 1.5) * scale, h + (i - 1) * 1.6 * scale - 0.5 * scale, rnd:NextNumber(-1.5, 1.5) * scale)
+		local off = V3(
+			rnd:NextNumber(-1.5, 1.5) * scale,
+			h + (i - 1) * 1.6 * scale - 0.5 * scale,
+			rnd:NextNumber(-1.5, 1.5) * scale
+		)
 		local shade = if i % 2 == 0 then leaves[rnd:NextInteger(1, #leaves)] else base
 		part(t, {
 			Name = "Leaves",
@@ -71,7 +90,8 @@ function Nature.bush(parent, pos: Vector3, rnd: Random, leaves: { Color3 })
 		part(b, {
 			Name = "Bush",
 			Size = V3(s * 1.3, s * 0.8, s),
-			CFrame = CFrame.new(pos + V3(rnd:NextNumber(-1, 1), s * 0.4, rnd:NextNumber(-1, 1))) * CFrame.Angles(0, rnd:NextNumber(0, math.pi), 0),
+			CFrame = CFrame.new(pos + V3(rnd:NextNumber(-1, 1), s * 0.4, rnd:NextNumber(-1, 1)))
+				* CFrame.Angles(0, rnd:NextNumber(0, math.pi), 0),
 			Material = Enum.Material.LeafyGrass,
 			Color = leaves[rnd:NextInteger(1, #leaves)],
 			Collide = false,
@@ -130,9 +150,28 @@ function Nature.buildFoliage(model: Model)
 		if p then
 			local s = rnd:NextNumber(2, 4.5)
 			local rock = Color3.fromRGB(128, 126, 124):Lerp(Color3.fromRGB(150, 146, 138), rnd:NextNumber())
-			part(extra, { Name = "Boulder", Size = V3(s * 1.4, s, s * 1.1), CFrame = CFrame.new(p + V3(0, s * 0.35, 0)) * CFrame.Angles(rad(rnd:NextNumber(-12, 12)), rnd:NextNumber(0, math.pi), rad(rnd:NextNumber(-12, 12))), Material = Enum.Material.Slate, Color = rock })
+			part(extra, {
+				Name = "Boulder",
+				Size = V3(s * 1.4, s, s * 1.1),
+				CFrame = CFrame.new(p + V3(0, s * 0.35, 0)) * CFrame.Angles(
+					rad(rnd:NextNumber(-12, 12)),
+					rnd:NextNumber(0, math.pi),
+					rad(rnd:NextNumber(-12, 12))
+				),
+				Material = Enum.Material.Slate,
+				Color = rock,
+			})
 			if rnd:NextNumber() < 0.6 then
-				part(extra, { Name = "Pebble", Size = V3(s * 0.6, s * 0.45, s * 0.5), CFrame = CFrame.new(p + V3(s * 0.9, s * 0.15, s * 0.4)) * CFrame.Angles(0, rnd:NextNumber(0, math.pi), rad(10)), Material = Enum.Material.Slate, Color = rock, Collide = false, Shadow = false })
+				part(extra, {
+					Name = "Pebble",
+					Size = V3(s * 0.6, s * 0.45, s * 0.5),
+					CFrame = CFrame.new(p + V3(s * 0.9, s * 0.15, s * 0.4))
+						* CFrame.Angles(0, rnd:NextNumber(0, math.pi), rad(10)),
+					Material = Enum.Material.Slate,
+					Color = rock,
+					Collide = false,
+					Shadow = false,
+				})
 			end
 		end
 	end
@@ -142,7 +181,16 @@ function Nature.buildFoliage(model: Model)
 			local col = D.FlowerColors[rnd:NextInteger(1, #D.FlowerColors)]
 			for _ = 1, rnd:NextInteger(4, 7) do
 				local o = V3(rnd:NextNumber(-2.4, 2.4), 0, rnd:NextNumber(-2.4, 2.4))
-				part(extra, { Name = "Flower", Size = V3(0.6, 0.5, 0.6), CFrame = CFrame.new(p + o + V3(0, 0.45, 0)) * CFrame.Angles(0, rnd:NextNumber(0, math.pi), 0), Material = Enum.Material.SmoothPlastic, Color = col, Collide = false, Shadow = false })
+				part(extra, {
+					Name = "Flower",
+					Size = V3(0.6, 0.5, 0.6),
+					CFrame = CFrame.new(p + o + V3(0, 0.45, 0))
+						* CFrame.Angles(0, rnd:NextNumber(0, math.pi), 0),
+					Material = Enum.Material.SmoothPlastic,
+					Color = col,
+					Collide = false,
+					Shadow = false,
+				})
 			end
 		end
 	end
@@ -156,7 +204,12 @@ function Nature.buildWilderness(model: Model)
 	local rnd = Random.new(Wd.Seed)
 	local top = C.Ground.Kinds.Wild.Top
 	local Rx, Rz = C.u(C.Layout.Rx), C.u(C.Layout.Rz)
-	local leaves = { Color3.fromRGB(62, 92, 52), Color3.fromRGB(54, 82, 48), Color3.fromRGB(72, 102, 58), Color3.fromRGB(58, 88, 60) }
+	local leaves = {
+		Color3.fromRGB(62, 92, 52),
+		Color3.fromRGB(54, 82, 48),
+		Color3.fromRGB(72, 102, 58),
+		Color3.fromRGB(58, 88, 60),
+	}
 	local trunkC = Color3.fromRGB(86, 66, 52)
 	local inCorridor = function(x, z)
 		return z > 0 and math.abs(x) < Wd.RoadGap
@@ -195,13 +248,21 @@ function Nature.buildWilderness(model: Model)
 		local rock = function()
 			return Wd.Rock[rnd:NextInteger(1, #Wd.Rock)]
 		end
-		part(cliffs, { Name = "Cliff", Size = V3(22, h, len), CFrame = cf * CFrame.new(0, h / 2 - 2, 0) * CFrame.Angles(0, rad(rnd:NextNumber(-6, 6)), 0), Material = Enum.Material.Slate, Color = rock() })
+		part(cliffs, {
+			Name = "Cliff",
+			Size = V3(22, h, len),
+			CFrame = cf * CFrame.new(0, h / 2 - 2, 0) * CFrame.Angles(0, rad(rnd:NextNumber(-6, 6)), 0),
+			Material = Enum.Material.Slate,
+			Color = rock(),
+		})
 		local h2 = h * rnd:NextNumber(0.35, 0.6)
 		local out = if cf.RightVector:Dot(p.Unit) > 0 then 1 else -1
 		part(cliffs, {
 			Name = "CliffTop",
 			Size = V3(14, h2, len * 0.7),
-			CFrame = cf * CFrame.new(out * 3, h + h2 / 2 - 3, rnd:NextNumber(-3, 3)) * CFrame.Angles(0, rad(rnd:NextNumber(-12, 12)), 0),
+			CFrame = cf
+				* CFrame.new(out * 3, h + h2 / 2 - 3, rnd:NextNumber(-3, 3))
+				* CFrame.Angles(0, rad(rnd:NextNumber(-12, 12)), 0),
 			Material = Enum.Material.Rock,
 			Color = rock(),
 		})
@@ -254,7 +315,11 @@ function Nature.buildWilderness(model: Model)
 			part(far, {
 				Name = "CanopyTop",
 				Size = V3(s * 0.6, s * 0.4, s * 0.6),
-				CFrame = CFrame.new(px + rnd:NextNumber(-3, 3), top + h + s * 0.4, pz + rnd:NextNumber(-3, 3)) * CFrame.Angles(0, rnd:NextNumber(0, math.pi), 0),
+				CFrame = CFrame.new(
+					px + rnd:NextNumber(-3, 3),
+					top + h + s * 0.4,
+					pz + rnd:NextNumber(-3, 3)
+				) * CFrame.Angles(0, rnd:NextNumber(0, math.pi), 0),
 				Material = Enum.Material.LeafyGrass,
 				Color = leaves[rnd:NextInteger(1, #leaves)],
 				Collide = false,
@@ -280,7 +345,9 @@ function Nature.buildWilderness(model: Model)
 			part(mts, {
 				Name = "Peak",
 				Size = V3(w * f, sh + 0.5, w * 0.8 * f),
-				CFrame = cf * CFrame.new(rnd:NextNumber(-3, 3) * k, sh * (k + 0.5) - 1, rnd:NextNumber(-3, 3) * k) * CFrame.Angles(0, rad(k * 11), 0),
+				CFrame = cf
+					* CFrame.new(rnd:NextNumber(-3, 3) * k, sh * (k + 0.5) - 1, rnd:NextNumber(-3, 3) * k)
+					* CFrame.Angles(0, rad(k * 11), 0),
 				Material = if k < 2 then Enum.Material.Slate else Enum.Material.Rock,
 				Color = rock,
 				Collide = false,
@@ -304,11 +371,24 @@ function Nature.buildWilderness(model: Model)
 	-- выход: маркер в конце дороги и невидимый барьер за ним
 	local exit = folder(model, "Exit")
 	local ez = C.u(Wd.ExitZ)
-	local marker = part(exit, { Name = "VillageExit", Size = V3(24, 12, 4), CFrame = CFrame.new(0, top + 6, ez), Transparency = 1, Collide = false, Shadow = false })
+	local marker = part(exit, {
+		Name = "VillageExit",
+		Size = V3(24, 12, 4),
+		CFrame = CFrame.new(0, top + 6, ez),
+		Transparency = 1,
+		Collide = false,
+		Shadow = false,
+	})
 	marker:SetAttribute("Interactable", "VillageExit")
 	local bw = Wd.RoadGap + 52
 	for _, b in { { 0, ez + 8, bw * 2, 2 }, { -bw, ez - 10, 2, 40 }, { bw, ez - 10, 2, 40 } } do
-		part(exit, { Name = "ExitBarrier", Size = V3(b[3], 60, b[4]), CFrame = CFrame.new(b[1], top + 30, b[2]), Transparency = 1, Shadow = false })
+		part(exit, {
+			Name = "ExitBarrier",
+			Size = V3(b[3], 60, b[4]),
+			CFrame = CFrame.new(b[1], top + 30, b[2]),
+			Transparency = 1,
+			Shadow = false,
+		})
 	end
 end
 

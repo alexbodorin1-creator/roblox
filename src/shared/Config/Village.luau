@@ -73,24 +73,58 @@ Village.Ground = {
 	Bottom = -2, -- низ всех плит
 	CurbWidth = 2, -- ширина бордюра (стад)
 	Kinds = {
-		Plaza = { Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(170, 162, 148), Top = 1.4, Jitter = 0.03 },
-		Road = { Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(146, 142, 136), Top = 1.4, Jitter = 0.04 },
-		Curb = { Material = Enum.Material.Concrete, Color = Color3.fromRGB(176, 178, 176), Top = 2.4, Jitter = 0.02 },
-		Lawn = { Material = Enum.Material.Grass, Color = Color3.fromRGB(98, 124, 74), Top = 2.0, Jitter = 0.05 },
-		Wild = { Material = Enum.Material.Grass, Color = Color3.fromRGB(78, 102, 64), Top = 2.0, Jitter = 0.06 },
+		Plaza = {
+			Material = Enum.Material.Cobblestone,
+			Color = Color3.fromRGB(170, 162, 148),
+			Top = 1.4,
+			Jitter = 0.03,
+		},
+		Road = {
+			Material = Enum.Material.Cobblestone,
+			Color = Color3.fromRGB(146, 142, 136),
+			Top = 1.4,
+			Jitter = 0.04,
+		},
+		Curb = {
+			Material = Enum.Material.Concrete,
+			Color = Color3.fromRGB(176, 178, 176),
+			Top = 2.4,
+			Jitter = 0.02,
+		},
+		Lawn = {
+			Material = Enum.Material.Grass,
+			Color = Color3.fromRGB(98, 124, 74),
+			Top = 2.0,
+			Jitter = 0.05,
+		},
+		Wild = {
+			Material = Enum.Material.Grass,
+			Color = Color3.fromRGB(78, 102, 64),
+			Top = 2.0,
+			Jitter = 0.06,
+		},
 	},
 }
 
 -- Площадь: декоративное кольцо в мостовой, клумба с деревом, колодец, точка появления
 Village.Plaza = {
 	InnerRing = { Radius = 0.55, Width = 2.2, Color = Color3.fromRGB(196, 186, 166) }, -- Radius — доля PlazaR
-	Planter = { Radius = 10, Height = 1.6, Stone = Color3.fromRGB(150, 150, 156), Grass = Color3.fromRGB(96, 128, 70) },
+	Planter = {
+		Radius = 10,
+		Height = 1.6,
+		Stone = Color3.fromRGB(150, 150, 156),
+		Grass = Color3.fromRGB(96, 128, 70),
+	},
 	Tree = {
 		Scale = 1.5, -- общий масштаб дерева (ствол, ветви, крона)
 		Trunk = Color3.fromRGB(122, 92, 66),
 		Leaves = { Color3.fromRGB(86, 122, 62), Color3.fromRGB(72, 108, 54), Color3.fromRGB(100, 134, 70) },
 	},
-	Well = { Pos = Vector2.new(-24, -20), Stone = Color3.fromRGB(140, 142, 150), Roof = Color3.fromRGB(150, 86, 62) }, -- стады
+	Well = {
+		Pos = Vector2.new(-24, -20),
+		Stone = Color3.fromRGB(140, 142, 150),
+		Roof = Color3.fromRGB(150, 86, 62),
+	}, -- стады
 	Spawn = {
 		Pos = Vector2.new(20, 20), -- стады: юго-восток площади, рядом с магазином
 		LookAt = Vector2.new(52, 52), -- игрок появляется лицом к магазину
@@ -133,7 +167,12 @@ Village.Gate = {
 Village.Palette = {
 	Plaster = { Color3.fromRGB(214, 222, 228), Color3.fromRGB(226, 220, 204), Color3.fromRGB(204, 214, 222) },
 	Timber = { Color3.fromRGB(64, 52, 46), Color3.fromRGB(78, 62, 52), Color3.fromRGB(58, 58, 62) },
-	Roof = { Color3.fromRGB(150, 84, 60), Color3.fromRGB(122, 92, 72), Color3.fromRGB(110, 116, 128), Color3.fromRGB(160, 104, 70) },
+	Roof = {
+		Color3.fromRGB(150, 84, 60),
+		Color3.fromRGB(122, 92, 72),
+		Color3.fromRGB(110, 116, 128),
+		Color3.fromRGB(160, 104, 70),
+	},
 	Stone = Color3.fromRGB(128, 128, 134),
 	Door = Color3.fromRGB(96, 66, 46),
 	Glass = Color3.fromRGB(42, 54, 68),
@@ -206,7 +245,12 @@ Village.Foliage = {
 	BuildingClear = 6, -- отступ от построек
 	WallClear = 0.9, -- не ближе к стене, чем эта доля эллипса
 	BushChance = 0.35,
-	Leaves = { Color3.fromRGB(84, 120, 62), Color3.fromRGB(70, 104, 56), Color3.fromRGB(98, 132, 70), Color3.fromRGB(78, 112, 74) },
+	Leaves = {
+		Color3.fromRGB(84, 120, 62),
+		Color3.fromRGB(70, 104, 56),
+		Color3.fromRGB(98, 132, 70),
+		Color3.fromRGB(78, 112, 74),
+	},
 	Trunk = Color3.fromRGB(104, 78, 58),
 }
 
@@ -231,7 +275,13 @@ Village.Decor = {
 	Lamps = { Spacing = 34, Offset = 2.6, Height = 9 }, -- фонари вдоль дорог (Offset — от края дороги)
 	PlazaLamps = 8,
 	Benches = 6, -- скамьи по кругу площади, лицом к дереву
-	FlowerColors = { Color3.fromRGB(214, 84, 84), Color3.fromRGB(236, 196, 76), Color3.fromRGB(176, 120, 206), Color3.fromRGB(240, 240, 236), Color3.fromRGB(236, 140, 70) },
+	FlowerColors = {
+		Color3.fromRGB(214, 84, 84),
+		Color3.fromRGB(236, 196, 76),
+		Color3.fromRGB(176, 120, 206),
+		Color3.fromRGB(240, 240, 236),
+		Color3.fromRGB(236, 140, 70),
+	},
 	Boulders = 26, -- валуны на газонах
 	FlowerPatches = 40,
 	Smoke = true, -- дым из труб (ParticleEmitter)

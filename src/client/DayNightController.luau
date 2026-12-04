@@ -6,7 +6,8 @@
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local DayNightLighting = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("DayNightLighting"))
+local DayNightLighting =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("DayNightLighting"))
 
 local DayNightController = {}
 

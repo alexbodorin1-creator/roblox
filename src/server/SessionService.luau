@@ -280,7 +280,8 @@ local function step(dt: number)
 			and session.stamina < session.maxStamina
 			and t - session.lastStaminaSpend >= Combat.Stamina.RegenDelay
 		then
-			session.stamina = math.min(session.stamina + Combat.Stamina.RegenPerSecond * dt, session.maxStamina)
+			session.stamina =
+				math.min(session.stamina + Combat.Stamina.RegenPerSecond * dt, session.maxStamina)
 			session.dirty = true
 		end
 

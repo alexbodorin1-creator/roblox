@@ -20,7 +20,13 @@ end
 
 -- Попадает ли точка target в горизонтальный конус от origin.
 -- angleDeg — полный угол конуса.
-function Hitbox.inCone(origin: Vector3, forward: Vector3, target: Vector3, range: number, angleDeg: number): boolean
+function Hitbox.inCone(
+	origin: Vector3,
+	forward: Vector3,
+	target: Vector3,
+	range: number,
+	angleDeg: number
+): boolean
 	local offset = flat(target - origin)
 	local distance = offset.Magnitude
 	if distance > range then

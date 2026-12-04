@@ -17,9 +17,16 @@ local EconomyService = require(script.EconomyService)
 local EnemyService = require(script.EnemyService)
 local CombatService = require(script.CombatService)
 local ShopService = require(script.ShopService)
+local ConfigValidator = require(script.ConfigValidator)
 
 -- Все ремоуты создаются до того, как клиенты начнут их ждать.
 Remotes.createAll()
+
+-- Перекрёстные ссылки конфигов: опечатки в Id не должны доходить до игроков.
+local okConfigs, configError = pcall(ConfigValidator.run)
+if not okConfigs then
+	warn("[Башня] проверка конфигов упала: " .. tostring(configError))
+end
 
 -- Стандартный Shift-Lock выключен: LeftShift — спринт, LeftAlt — свой Shift-Lock.
 -- (То же задано в default.project.json; здесь — на случай плейса без синка Rojo.)
@@ -55,7 +62,9 @@ EnemyService.init()
 CombatService.init()
 ShopService.init()
 
-print("[Башня] серверные системы запущены (игрок, бой, PvP, экономика, мобы, магазин, лут, опыт)")
+print(
+	"[Башня] серверные системы запущены (игрок, бой, PvP, экономика, мобы, магазин, лут, опыт)"
+)
 
 -- Пак моделей города (Config/TownPack): если в плейсе он не запечён или устарел — собрать.
 task.spawn(function()

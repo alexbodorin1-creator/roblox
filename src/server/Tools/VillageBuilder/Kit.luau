@@ -13,7 +13,6 @@ function Kit.init(cfg)
 	Kit.C = cfg
 end
 
-
 function Kit.root(): Folder
 	local f = workspace:FindFirstChild("StarterVillage")
 	if not f then
@@ -150,7 +149,6 @@ function Kit.steppedRoof(parent, cf: CFrame, base: number, steps: number, stepH:
 	end
 end
 
-
 -- Точка зоны/постройки: единицы карты → локальные стады
 function Kit.unitPos(v: Vector2, y: number?): Vector3
 	return V3(C.u(v.X), y or 0, C.u(v.Y))
@@ -237,7 +235,11 @@ function Kit.smoke(p: BasePart)
 	e.EmissionDirection = Enum.NormalId.Top
 	e.Acceleration = Vector3.new(1.2, 0.4, 0.6)
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 5.5) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.6, 0.75), NumberSequenceKeypoint.new(1, 1) })
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.55),
+		NumberSequenceKeypoint.new(0.6, 0.75),
+		NumberSequenceKeypoint.new(1, 1),
+	})
 	e.Color = ColorSequence.new(Color3.fromRGB(214, 214, 218))
 	e.LightInfluence = 1
 	e.RotSpeed = NumberRange.new(-20, 20)

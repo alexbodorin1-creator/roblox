@@ -186,9 +186,20 @@ DayNight.Glow = {
 		Threshold = 0.3,
 	},
 	-- стеклянный плафон: ночью мягкий тёплый ореол вокруг сердцевины (полупрозрачный Neon)
-	Shells = { Keys = { "LampGlass" }, NightColor = rgb(236, 150, 78), NightMaterial = Enum.Material.Neon, NightTransparency = 0.6, Threshold = 0.3 },
+	Shells = {
+		Keys = { "LampGlass" },
+		NightColor = rgb(236, 150, 78),
+		NightMaterial = Enum.Material.Neon,
+		NightTransparency = 0.6,
+		Threshold = 0.3,
+	},
 	-- окна домов: днём стекло, ночью тёплый свет изнутри
-	Windows = { Keys = { "WindowGlass" }, NightColor = rgb(206, 100, 44), NightMaterial = Enum.Material.Neon, Threshold = 0.35 },
+	Windows = {
+		Keys = { "WindowGlass" },
+		NightColor = rgb(206, 100, 44),
+		NightMaterial = Enum.Material.Neon,
+		Threshold = 0.35,
+	},
 	-- жаровни и кузня горят всегда, ночью их свет сильнее
 	Fires = { Keys = { "GlowForge" }, LightScale = { 0.6, 1.3 } },
 }

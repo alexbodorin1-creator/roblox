@@ -49,8 +49,14 @@ local function makePart(name: string, size: Vector3, material: Enum.Material, tr
 end
 
 local function createShield(character: Model)
-	local disc = makePart("ShieldCore", Vector3.new(0.08, SHIELD_DIAMETER, SHIELD_DIAMETER), Enum.Material.Neon, 1)
-	local rim = makePart("ShieldRim", Vector3.new(0.14, SHIELD_DIAMETER + 0.35, SHIELD_DIAMETER + 0.35), Enum.Material.ForceField, 1)
+	local disc =
+		makePart("ShieldCore", Vector3.new(0.08, SHIELD_DIAMETER, SHIELD_DIAMETER), Enum.Material.Neon, 1)
+	local rim = makePart(
+		"ShieldRim",
+		Vector3.new(0.14, SHIELD_DIAMETER + 0.35, SHIELD_DIAMETER + 0.35),
+		Enum.Material.ForceField,
+		1
+	)
 
 	local light = Instance.new("PointLight")
 	light.Color = SHIELD_COLOR
@@ -116,7 +122,8 @@ local function update(dt: number)
 		shield.disc.CFrame = cf
 		shield.rim.CFrame = cf
 		shield.disc.Size = Vector3.new(0.08, SHIELD_DIAMETER * scale, SHIELD_DIAMETER * scale)
-		shield.rim.Size = Vector3.new(0.14, (SHIELD_DIAMETER + 0.35) * scale, (SHIELD_DIAMETER + 0.35) * scale)
+		shield.rim.Size =
+			Vector3.new(0.14, (SHIELD_DIAMETER + 0.35) * scale, (SHIELD_DIAMETER + 0.35) * scale)
 		shield.disc.Color = color
 		shield.rim.Color = color
 		shield.disc.Transparency = 1 - a * (if flashing then 0.55 else 0.25 + pulse)

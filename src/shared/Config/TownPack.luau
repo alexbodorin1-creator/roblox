@@ -21,8 +21,10 @@ export type Placement = {
 export type Rect = { number } -- { x0, z0, x1, z1 }
 
 local RunService = game:GetService("RunService")
-local hubModule = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Hub")
-local Hub = require(if RunService:IsStudio() and not RunService:IsRunning() then hubModule:Clone() else hubModule)
+local hubModule =
+	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Hub")
+local Hub =
+	require(if RunService:IsStudio() and not RunService:IsRunning() then hubModule:Clone() else hubModule)
 
 local TownPack = {}
 
@@ -46,11 +48,19 @@ TownPack.Terrain = {
 
 -- Свет и огонь, которые добавляются к шаблонам (по ключу материала меша).
 TownPack.Lights = {
-	StreetLamp = { Mesh = "GlowWarm", Light = { Range = 20, Brightness = 1.6, Color = Color3.fromRGB(255, 196, 128) } },
+	StreetLamp = {
+		Mesh = "GlowWarm",
+		Light = { Range = 20, Brightness = 1.6, Color = Color3.fromRGB(255, 196, 128) },
+	},
 	Brazier = {
 		Mesh = "GlowForge",
 		Light = { Range = 16, Brightness = 2, Color = Color3.fromRGB(255, 150, 80) },
-		Fire = { Size = 5, Heat = 6, Color = Color3.fromRGB(255, 140, 60), SecondaryColor = Color3.fromRGB(255, 220, 120) },
+		Fire = {
+			Size = 5,
+			Heat = 6,
+			Color = Color3.fromRGB(255, 140, 60),
+			SecondaryColor = Color3.fromRGB(255, 220, 120),
+		},
 	},
 }
 

@@ -32,8 +32,10 @@ function PlayerService.init()
 		PlayerData.release(player)
 	end)
 
+	PlayerData.startAutosave()
+
 	game:BindToClose(function()
-		PlayerData.saveEveryone()
+		PlayerData.flushAll()
 	end)
 end
 

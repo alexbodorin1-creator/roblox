@@ -23,10 +23,30 @@ BlockWorld.PeakFrom = 49 -- выше — всегда камень
 
 local rgb = Color3.fromRGB
 BlockWorld.Kinds = {
-	Grass = { Material = Enum.Material.Grass, Low = rgb(96, 128, 72), High = rgb(120, 136, 84), Checker = 0.04 },
-	Path = { Material = Enum.Material.Ground, Low = rgb(160, 132, 96), High = rgb(160, 132, 96), Checker = 0.03 },
-	Stone = { Material = Enum.Material.Sandstone, Low = rgb(214, 196, 160), High = rgb(214, 196, 160), Checker = 0.03 },
-	Rock = { Material = Enum.Material.Concrete, Low = rgb(132, 134, 146), High = rgb(156, 158, 170), Checker = 0.04 }, -- серо-голубой камень вершин
+	Grass = {
+		Material = Enum.Material.Grass,
+		Low = rgb(96, 128, 72),
+		High = rgb(120, 136, 84),
+		Checker = 0.04,
+	},
+	Path = {
+		Material = Enum.Material.Ground,
+		Low = rgb(160, 132, 96),
+		High = rgb(160, 132, 96),
+		Checker = 0.03,
+	},
+	Stone = {
+		Material = Enum.Material.Sandstone,
+		Low = rgb(214, 196, 160),
+		High = rgb(214, 196, 160),
+		Checker = 0.03,
+	},
+	Rock = {
+		Material = Enum.Material.Concrete,
+		Low = rgb(132, 134, 146),
+		High = rgb(156, 158, 170),
+		Checker = 0.04,
+	}, -- серо-голубой камень вершин
 }
 BlockWorld.Body = { Material = Enum.Material.Concrete, Color = rgb(116, 110, 112), Checker = 0.04 } -- бока террас: спокойные, без пестроты
 -- Checker — разброс яркости блоков (детерминированный «шум» по позиции), а не строгая шахматка.

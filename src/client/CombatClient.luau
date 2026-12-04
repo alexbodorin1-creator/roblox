@@ -263,7 +263,9 @@ function CombatClient.requestDash()
 	end
 
 	-- Направление движения, а если стоим — вперёд.
-	local direction = Hitbox.flatUnit(humanoid.MoveDirection) or Hitbox.flatUnit(root.CFrame.LookVector) or Vector3.zAxis
+	local direction = Hitbox.flatUnit(humanoid.MoveDirection)
+		or Hitbox.flatUnit(root.CFrame.LookVector)
+		or Vector3.zAxis
 
 	nextDashAt = t + Combat.Dash.Cooldown
 	dashingUntil = t + Combat.Dash.Duration
@@ -370,14 +372,24 @@ local function onStep()
 
 	-- Отложенный клик комбо.
 	if bufferedAttackUntil > 0 and t >= nextAttackAt then
-		if t <= bufferedAttackUntil and not CombatClient.blocking and not CombatClient.isDashing() and not isStunned() then
+		if
+			t <= bufferedAttackUntil
+			and not CombatClient.blocking
+			and not CombatClient.isDashing()
+			and not isStunned()
+		then
 			performAttack()
 		end
 		bufferedAttackUntil = 0
 	end
 
 	-- ПКМ всё ещё зажата, а блок упал (после рывка/оглушения) — поднимаем снова.
-	if blockHeld and not CombatClient.blocking and t - lastBlockSendAt > BLOCK_RECONCILE_DELAY and canRaiseBlock() then
+	if
+		blockHeld
+		and not CombatClient.blocking
+		and t - lastBlockSendAt > BLOCK_RECONCILE_DELAY
+		and canRaiseBlock()
+	then
 		setBlocking(true)
 	end
 end

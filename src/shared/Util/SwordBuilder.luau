@@ -70,7 +70,12 @@ end
 local function buildTemplate(assetId: number): Model?
 	local ok, container = pcall(InsertService.LoadAsset, InsertService, assetId)
 	if not ok or not container then
-		warn(("[SwordBuilder] не удалось загрузить модель %d: %s"):format(assetId, tostring(container)))
+		warn(
+			("[SwordBuilder] не удалось загрузить модель %d: %s"):format(
+				assetId,
+				tostring(container)
+			)
+		)
 		return nil
 	end
 
@@ -88,7 +93,10 @@ local function buildTemplate(assetId: number): Model?
 		for _, key in MESH_PARTS do
 			if not found[key] then
 				for _, d in meshes do
-					if not used[d] and (if exact then d.Name == key else string.find(d.Name, key, 1, true) ~= nil) then
+					if
+						not used[d]
+						and (if exact then d.Name == key else string.find(d.Name, key, 1, true) ~= nil)
+					then
 						found[key] = d
 						used[d] = true
 						break
@@ -190,8 +198,10 @@ local function attachMesh(blade: BasePart, template: Model, look: any)
 				-- светящиеся узоры: неон своего цвета, текстура-палитра не нужна
 				local second = part.Name == "Glow2"
 				part.Material = Enum.Material.Neon
-				part.Color = if second then (look.Glow2Color or DEFAULT_GLOW2) else (look.GlowColor or DEFAULT_GLOW)
-				part.CastShadow = false;
+				part.Color = if second
+					then (look.Glow2Color or DEFAULT_GLOW2)
+					else (look.GlowColor or DEFAULT_GLOW)
+				part.CastShadow = false
 				(part :: MeshPart).TextureID = ""
 				local vfx = look.Vfx
 				if vfx and (if second then vfx.Glow2Flicker else vfx.GlowFlicker) then
@@ -324,7 +334,8 @@ function guardArc(part: BasePart, headZ: number, n: number): { Vector3 }
 	for _, sx in { -1, 1 } do
 		for _, sy in { -1, 1 } do
 			for _, sz in { -1, 1 } do
-				minZ = math.min(minZ, part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)).Z)
+				minZ =
+					math.min(minZ, part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)).Z)
 			end
 		end
 	end
@@ -480,7 +491,9 @@ function SwordBuilder.equip(character: Model, trailColor: Color3, look: any?): B
 	end
 
 	local modelId = look and look.ModelAssetId
-	local template = if type(modelId) == "number" and modelId > 0 then SwordBuilder.getTemplate(modelId) else nil
+	local template = if type(modelId) == "number" and modelId > 0
+		then SwordBuilder.getTemplate(modelId)
+		else nil
 	-- getTemplate мог уступить поток: меч могли успеть надеть повторно.
 	existing = character:FindFirstChild(SwordBuilder.SwordName)
 	if existing then

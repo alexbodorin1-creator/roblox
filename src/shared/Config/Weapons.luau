@@ -34,12 +34,27 @@ export type SwordVfx = {
 	-- в начале удара — выброс Burst). Не привязаны к клинку → при взмахе пламя тянется шлейфом.
 	BladeFire: { Color: Color3, ColorTip: Color3, Points: number, Rate: number, Burst: number, Size: number }?,
 	-- Мини-молнии по всему клинку: Points эмиттеров "BladeLightning" (как BaseLightning, всегда включены).
-	BladeLightning: { Color: Color3, Core: Color3?, Points: number, Rate: number, Burst: number, Texture: string? }?,
+	BladeLightning: {
+		Color: Color3,
+		Core: Color3?,
+		Points: number,
+		Rate: number,
+		Burst: number,
+		Texture: string?,
+	}?,
 	Glow2Flicker: boolean?, -- мерцает вторая неоновая деталь Glow2
 	-- Коса: след от верха древка до острия серпа (деталь Guard), а не вдоль оси клинка.
 	TrailFromGuard: boolean?,
 	-- Коса: молнии (+ искры при Sparks) в Points точках вдоль серпа; Core — цвет ядра вспышки. Нужен TrailFromGuard.
-	GuardLightning: { Color: Color3, Core: Color3?, Points: number, AxisPoints: { number }?, Rate: number, Burst: number, Sparks: boolean? }?,
+	GuardLightning: {
+		Color: Color3,
+		Core: Color3?,
+		Points: number,
+		AxisPoints: { number }?,
+		Rate: number,
+		Burst: number,
+		Sparks: boolean?,
+	}?,
 }
 
 -- Внешний вид меча (SwordBuilder). Не влияет на хитбокс.

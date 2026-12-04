@@ -83,14 +83,22 @@ Visuals.Lamps = {
 	GlowKey = "GlowWarm", -- сердцевина фонаря (Neon)
 	CoreScale = 0.72, -- сердцевина уменьшается, вокруг — стеклянный плафон исходного размера
 	ShellScale = 1.06,
-	Shell = { Material = Enum.Material.Glass, Color = rgb(255, 224, 176), Transparency = 0.55, Reflectance = 0.05 },
+	Shell = {
+		Material = Enum.Material.Glass,
+		Color = rgb(255, 224, 176),
+		Transparency = 0.55,
+		Reflectance = 0.05,
+	},
 	-- Тени — только у ключевых источников. Фонари хаба (Tools/HubBuilder) помечены атрибутом модели
 	-- LampKey (true — площадь/перекрёстки, false — остальные); для прочего света — зоны KeyZones.
 	KeyZones = {} :: { any },
 	Key = { Shadows = true, Range = 18, Brightness = 1.3 },
 	Minor = { Shadows = false, MaxRange = 13, MaxBrightness = 0.9 },
 	-- Мелкий декор: без теней и коллизий (меньше работы физике и теням).
-	SmallDecor = { MaxSize = 1.6, Roots = { { "World", "SafeZone" }, { "World", "Environment" }, { "World", "CombatArea" } } },
+	SmallDecor = {
+		MaxSize = 1.6,
+		Roots = { { "World", "SafeZone" }, { "World", "Environment" }, { "World", "CombatArea" } },
+	},
 	-- Ключи материалов, которые никогда не отбрасывают тени.
 	NoShadowKeys = { "GlowWarm", "GlowForge", "GlowCrystal", "WindowGlass", "Flower", "Paper", "LampGlass" },
 }

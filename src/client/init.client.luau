@@ -56,4 +56,6 @@ Remotes.get(Remotes.Names.InventoryChanged).OnClientEvent:Connect(function(items
 	end
 end)
 
-print("[Башня] клиент запущен: ЛКМ — комбо, ПКМ — блок/парирование, Q — рывок, Shift — бег, Alt — Shift-Lock, P — PvP, E у лавки — магазин, B — сумка, H — зелье")
+print(
+	"[Башня] клиент запущен: ЛКМ — комбо, ПКМ — блок/парирование, Q — рывок, Shift — бег, Alt — Shift-Lock, P — PvP, E у лавки — магазин, B — сумка, H — зелье"
+)

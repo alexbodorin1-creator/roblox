@@ -106,7 +106,15 @@ end
 
 -- Диск пола с верхом на высоте top.
 local function disc(parent, name, center: Vector2, radius, top, thickness, key)
-	return cylV(parent, name, radius, thickness, CF(center.X, top - thickness / 2, center.Y), key, { Collide = true })
+	return cylV(
+		parent,
+		name,
+		radius,
+		thickness,
+		CF(center.X, top - thickness / 2, center.Y),
+		key,
+		{ Collide = true }
+	)
 end
 
 local function model(parent: Instance, name: string): Model
@@ -267,7 +275,13 @@ local function buildFloor(root: Instance): Instance
 	end
 	-- бронзовые полосы на порогах ворот: здесь кончается SAFE ZONE
 	for _, g in Hub.Gates do
-		part(f, "SafeLine_" .. g.Name, V3(Hub.GateSize.Opening, 0.08, 0.8), frame(Hub.Wall.Radius - 2.4, g.Th, 0, 0, F.AvenueTop + 0.04), "Bronze")
+		part(
+			f,
+			"SafeLine_" .. g.Name,
+			V3(Hub.GateSize.Opening, 0.08, 0.8),
+			frame(Hub.Wall.Radius - 2.4, g.Th, 0, 0, F.AvenueTop + 0.04),
+			"Bronze"
+		)
 	end
 	return f
 end
@@ -279,7 +293,15 @@ local function buildMonument(root: Instance): Model
 	m:SetAttribute("Interactable", "TeleportGate")
 	local y0 = P.Top
 	local b = P.Basin
-	cylV(m, "Basin", b.Radius, b.Height, CF(C.X, y0 + b.Height / 2, C.Y), "HubStoneRim", { Collide = true, Shadow = true })
+	cylV(
+		m,
+		"Basin",
+		b.Radius,
+		b.Height,
+		CF(C.X, y0 + b.Height / 2, C.Y),
+		"HubStoneRim",
+		{ Collide = true, Shadow = true }
+	)
 	cylV(m, "BasinLip", b.Radius + 0.3, 0.3, CF(C.X, y0 + b.Height - 0.2, C.Y), "Bronze")
 	cylV(m, "Water", b.WaterRadius, 0.3, CF(C.X, y0 + b.Height + 0.05, C.Y), "Water")
 	local top = y0 + b.Height
@@ -291,16 +313,38 @@ local function buildMonument(root: Instance): Model
 	local cr = P.Crystal
 	local glass = { Material = Enum.Material.Glass, Color = cr.Color, Transparency = 0.12 }
 	local cy = y0 + cr.FloatY
-	local core = part(m, "Crystal", V3(cr.Width, cr.Height - 1.5, cr.Width), CF(C.X, cy, C.Y) * Ry(45), nil, glass)
+	local core =
+		part(m, "Crystal", V3(cr.Width, cr.Height - 1.5, cr.Width), CF(C.X, cy, C.Y) * Ry(45), nil, glass)
 	core.Reflectance = 0.25
 	local tilt = CFrame.Angles(rad(45), 0, rad(35.26))
-	local tipTop = part(m, "CrystalTip", V3(1.9, 1.9, 1.9), CF(C.X, cy + (cr.Height - 1.5) / 2, C.Y) * Ry(45) * tilt, nil, glass)
-	local tipBottom = part(m, "CrystalTip", V3(1.9, 1.9, 1.9), CF(C.X, cy - (cr.Height - 1.5) / 2, C.Y) * Ry(45) * tilt, nil, glass)
+	local tipTop = part(
+		m,
+		"CrystalTip",
+		V3(1.9, 1.9, 1.9),
+		CF(C.X, cy + (cr.Height - 1.5) / 2, C.Y) * Ry(45) * tilt,
+		nil,
+		glass
+	)
+	local tipBottom = part(
+		m,
+		"CrystalTip",
+		V3(1.9, 1.9, 1.9),
+		CF(C.X, cy - (cr.Height - 1.5) / 2, C.Y) * Ry(45) * tilt,
+		nil,
+		glass
+	)
 	tipTop.Reflectance, tipBottom.Reflectance = 0.25, 0.25
 	for i = 0, 2 do
 		local a = i * 120
 		local p = C + Vector2.new(math.sin(rad(a)), math.cos(rad(a))) * 3.6
-		part(m, "Shard", V3(0.8, 1.6, 0.8), CF(p.X, cy - 0.5 + i * 0.6, p.Y) * Ry(a) * CFrame.Angles(rad(15), 0, rad(20)), nil, glass)
+		part(
+			m,
+			"Shard",
+			V3(0.8, 1.6, 0.8),
+			CF(p.X, cy - 0.5 + i * 0.6, p.Y) * Ry(a) * CFrame.Angles(rad(15), 0, rad(20)),
+			nil,
+			glass
+		)
 	end
 	local light = Instance.new("PointLight")
 	light.Color = cr.Color
@@ -337,9 +381,30 @@ local function buildWall(root: Instance): Instance
 			continue
 		end
 		local base = frame(W.Radius, th, 0, 0, 0)
-		part(f, "Wall", V3(seg, W.Height, W.Thickness), base * CF(0, W.Bottom + W.Height / 2, 0), W.Key, { Collide = true, Shadow = true })
-		part(f, "Cap", V3(seg + 0.3, 0.8, W.Thickness + 0.8), base * CF(0, top + 0.4, 0), W.CapKey, { Collide = true, Shadow = true })
-		part(f, "Merlon", W.Merlon, base * CF(0, top + 0.8 + W.Merlon.Y / 2, 0), W.Key, { Collide = true, Shadow = true })
+		part(
+			f,
+			"Wall",
+			V3(seg, W.Height, W.Thickness),
+			base * CF(0, W.Bottom + W.Height / 2, 0),
+			W.Key,
+			{ Collide = true, Shadow = true }
+		)
+		part(
+			f,
+			"Cap",
+			V3(seg + 0.3, 0.8, W.Thickness + 0.8),
+			base * CF(0, top + 0.4, 0),
+			W.CapKey,
+			{ Collide = true, Shadow = true }
+		)
+		part(
+			f,
+			"Merlon",
+			W.Merlon,
+			base * CF(0, top + 0.8 + W.Merlon.Y / 2, 0),
+			W.Key,
+			{ Collide = true, Shadow = true }
+		)
 		count += 1
 	end
 	f:SetAttribute("Segments", count)
@@ -378,15 +443,35 @@ local function buildGate(parent: Instance, g)
 	local ph = G.Pillar.Y
 	for _, s in { -1, 1 } do
 		part(m, "Pillar", G.Pillar, base * CF(s * px, ph / 2, 0), W.CapKey, { Collide = true, Shadow = true })
-		part(m, "PillarCap", V3(G.Pillar.X + 0.8, 0.8, G.Pillar.Z + 0.8), base * CF(s * px, ph + 0.4, 0), "Bronze", { Shadow = true })
+		part(
+			m,
+			"PillarCap",
+			V3(G.Pillar.X + 0.8, 0.8, G.Pillar.Z + 0.8),
+			base * CF(s * px, ph + 0.4, 0),
+			"Bronze",
+			{ Shadow = true }
+		)
 		-- знамёна на обеих сторонах столбов
 		for _, side in { -1, 1 } do
-			part(m, "Banner", V3(2.8, 7, 0.2), base * CF(s * px, 9, side * (G.Pillar.Z / 2 + 0.12)), "ClothBanner")
+			part(
+				m,
+				"Banner",
+				V3(2.8, 7, 0.2),
+				base * CF(s * px, 9, side * (G.Pillar.Z / 2 + 0.12)),
+				"ClothBanner"
+			)
 		end
 	end
 	local lintelBottom = G.ArchCenterY + G.ArchRadius
 	local lintelH = ph - lintelBottom
-	local lintel = part(m, "Lintel", V3(G.Opening + 0.2, lintelH, G.Pillar.Z + 0.4), base * CF(0, lintelBottom + lintelH / 2, 0), W.Key, { Collide = true, Shadow = true })
+	local lintel = part(
+		m,
+		"Lintel",
+		V3(G.Opening + 0.2, lintelH, G.Pillar.Z + 0.4),
+		base * CF(0, lintelBottom + lintelH / 2, 0),
+		W.Key,
+		{ Collide = true, Shadow = true }
+	)
 	-- ступенчатая арка: полосы по 1 стаду заполняют углы между столбами и полукругом
 	local half = G.Opening / 2
 	for k = 0, math.ceil(G.ArchRadius) - 1 do
@@ -396,21 +481,37 @@ local function buildGate(parent: Instance, g)
 		local fill = half - w
 		if fill > 0.15 then
 			for _, s in { -1, 1 } do
-				part(m, "Arch", V3(fill, 1, G.Pillar.Z), base * CF(s * (w + fill / 2), yc, 0), W.CapKey, { Collide = true, Shadow = true })
+				part(
+					m,
+					"Arch",
+					V3(fill, 1, G.Pillar.Z),
+					base * CF(s * (w + fill / 2), yc, 0),
+					W.CapKey,
+					{ Collide = true, Shadow = true }
+				)
 			end
 		end
 	end
 	part(m, "Keystone", V3(1.6, 1.8, G.Pillar.Z + 0.6), base * CF(0, lintelBottom + 0.2, 0), "Bronze")
 	-- зубцы на перемычке
 	for _, x in { -8, 0, 8 } do
-		part(m, "Merlon", V3(3, 2, G.Pillar.Z), base * CF(x, ph + 1, 0), W.Key, { Collide = true, Shadow = true })
+		part(
+			m,
+			"Merlon",
+			V3(3, 2, G.Pillar.Z),
+			base * CF(x, ph + 1, 0),
+			W.Key,
+			{ Collide = true, Shadow = true }
+		)
 	end
 	-- таблички: внутрь — куда ведут ворота, наружу — название города
 	local plaqueY = lintelBottom + lintelH / 2
 	local zIn = -(G.Pillar.Z / 2 + 0.35)
-	local inner = part(m, "PlaqueInner", V3(G.Opening - 1.5, lintelH - 1.2, 0.3), base * CF(0, plaqueY, zIn), "Bronze")
+	local inner =
+		part(m, "PlaqueInner", V3(G.Opening - 1.5, lintelH - 1.2, 0.3), base * CF(0, plaqueY, zIn), "Bronze")
 	label(inner, Enum.NormalId.Front, g.Inner)
-	local outer = part(m, "PlaqueOuter", V3(G.Opening - 1.5, lintelH - 1.2, 0.3), base * CF(0, plaqueY, -zIn), "Bronze")
+	local outer =
+		part(m, "PlaqueOuter", V3(G.Opening - 1.5, lintelH - 1.2, 0.3), base * CF(0, plaqueY, -zIn), "Bronze")
 	label(outer, Enum.NormalId.Back, g.Outer)
 	m:SetAttribute("ZoneBoundary", "SafeZone → CombatArea")
 	return lintel
@@ -450,7 +551,13 @@ local function buildLamp(parent: Instance, cf: CFrame, key: boolean): Model
 	for i = 0, 3 do
 		local a = i * 90 + 45
 		local r = 0.3
-		part(m, "Ring", V3(0.46, 0.1, 0.1), at(0, 11.4, 0) * CFrame.Angles(0, 0, rad(a)) * CF(0, r, 0), "ForgedMetal")
+		part(
+			m,
+			"Ring",
+			V3(0.46, 0.1, 0.1),
+			at(0, 11.4, 0) * CFrame.Angles(0, 0, rad(a)) * CF(0, r, 0),
+			"ForgedMetal"
+		)
 	end
 	local L = Hub.Lamp.Light
 	local light = Instance.new("PointLight")
@@ -521,17 +628,40 @@ local function buildStall(parent: Instance, cf: CFrame, spec)
 	if spec.Goods == "Potions" then
 		for i = 0, 7 do
 			local c = GOODS_COLORS[i % 3 + 1]
-			cylV(m, "Flask", 0.25, 0.8, at(-2.8 + i * 0.8, 3.7, -1.2), nil, { Material = Enum.Material.Glass, Color = c, Transparency = 0.15 })
+			cylV(
+				m,
+				"Flask",
+				0.25,
+				0.8,
+				at(-2.8 + i * 0.8, 3.7, -1.2),
+				nil,
+				{ Material = Enum.Material.Glass, Color = c, Transparency = 0.15 }
+			)
 			cylV(m, "Cork", 0.12, 0.2, at(-2.8 + i * 0.8, 4.2, -1.2), "WarmWood")
 		end
 		for i = 0, 4 do
 			local c = GOODS_COLORS[(i + 1) % 3 + 1]
-			part(m, "Bottle", V3(0.5, 0.7, 0.5), at(-2.4 + i * 1.2, 4.08, 2.2), nil, { Material = Enum.Material.Glass, Color = c, Transparency = 0.15 })
+			part(
+				m,
+				"Bottle",
+				V3(0.5, 0.7, 0.5),
+				at(-2.4 + i * 1.2, 4.08, 2.2),
+				nil,
+				{ Material = Enum.Material.Glass, Color = c, Transparency = 0.15 }
+			)
 		end
 	elseif spec.Goods == "Sacks" then
 		for i = 0, 3 do
 			cylV(m, "Sack", 0.55, 1.2, at(-2.4 + i * 1.6, 3.9, -1.2), "Burlap")
-			cylV(m, "Grain", 0.45, 0.1, at(-2.4 + i * 1.6, 4.52, -1.2), nil, { Material = Enum.Material.Sand, Color = Color3.fromRGB(226, 196, 120) })
+			cylV(
+				m,
+				"Grain",
+				0.45,
+				0.1,
+				at(-2.4 + i * 1.6, 4.52, -1.2),
+				nil,
+				{ Material = Enum.Material.Sand, Color = Color3.fromRGB(226, 196, 120) }
+			)
 		end
 		for i = 0, 2 do
 			cylV(m, "Sack", 0.7, 1.6, at(4.6, 0.8, -1.6 + i * 1.5), "Burlap", { Collide = i == 1 })
@@ -541,8 +671,17 @@ local function buildStall(parent: Instance, cf: CFrame, spec)
 			local x = -2.3 + i * 2.3
 			part(m, "Box", V3(1.8, 0.8, 1.6), at(x, 3.7, -1.2), "WoodPlanks")
 			for j = 0, 2 do
-				local c = if (i + j) % 2 == 0 then Color3.fromRGB(214, 84, 60) else Color3.fromRGB(236, 160, 64)
-				part(m, "Fruit", V3(0.5, 0.5, 0.5), at(x - 0.5 + j * 0.5, 4.3, -1.2 + (j - 1) * 0.3), nil, { Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = c })
+				local c = if (i + j) % 2 == 0
+					then Color3.fromRGB(214, 84, 60)
+					else Color3.fromRGB(236, 160, 64)
+				part(
+					m,
+					"Fruit",
+					V3(0.5, 0.5, 0.5),
+					at(x - 0.5 + j * 0.5, 4.3, -1.2 + (j - 1) * 0.3),
+					nil,
+					{ Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = c }
+				)
 			end
 		end
 	end
@@ -560,7 +699,13 @@ local function buildCart(parent: Instance, cf: CFrame, cargo: string)
 		part(m, "Side", V3(0.25, 0.8, 3), at(s * 2.4, 2.55, 0), "WarmWood")
 		cylX(m, "Wheel", 1.25, 0.35, at(0.6, 1.25, s * 1.75) * Ry(90), "DarkWood", { Shadow = true })
 		cylX(m, "Hub", 0.3, 0.5, at(0.6, 1.25, s * 1.95) * Ry(90), "ForgedMetal")
-		part(m, "Shaft", V3(4.5, 0.25, 0.25), at(-4.4, 1.2, s * 0.9) * CFrame.Angles(0, 0, rad(12)), "DarkWood")
+		part(
+			m,
+			"Shaft",
+			V3(4.5, 0.25, 0.25),
+			at(-4.4, 1.2, s * 0.9) * CFrame.Angles(0, 0, rad(12)),
+			"DarkWood"
+		)
 	end
 	if cargo == "Sacks" then
 		for i = 0, 2 do
@@ -664,20 +809,80 @@ local function buildMerchant(parent: Instance, cf: CFrame, spec, shopId: string)
 	local ut, lt, head = rig.UpperTorso, rig.LowerTorso, rig.Head
 	local leather = { Color = spec.Apron, Material = Enum.Material.Leather }
 	-- фартук: грудка, юбка до колен, карман и лямки
-	wear("ApronBib", "UpperTorso", V3(ut.Size.X * 0.62, ut.Size.Y * 0.7, 0.1), CF(0, -ut.Size.Y * 0.12, -ut.Size.Z / 2 - 0.05), leather)
-	wear("ApronSkirt", "LowerTorso", V3(lt.Size.X * 0.9, 1.9, 0.1), CF(0, -0.75, -lt.Size.Z / 2 - 0.07), leather)
-	wear("ApronPocket", "LowerTorso", V3(0.8, 0.45, 0.06), CF(0, -0.55, -lt.Size.Z / 2 - 0.15), { Color = spec.Apron:Lerp(Color3.new(), 0.25), Material = Enum.Material.Leather })
+	wear(
+		"ApronBib",
+		"UpperTorso",
+		V3(ut.Size.X * 0.62, ut.Size.Y * 0.7, 0.1),
+		CF(0, -ut.Size.Y * 0.12, -ut.Size.Z / 2 - 0.05),
+		leather
+	)
+	wear(
+		"ApronSkirt",
+		"LowerTorso",
+		V3(lt.Size.X * 0.9, 1.9, 0.1),
+		CF(0, -0.75, -lt.Size.Z / 2 - 0.07),
+		leather
+	)
+	wear(
+		"ApronPocket",
+		"LowerTorso",
+		V3(0.8, 0.45, 0.06),
+		CF(0, -0.55, -lt.Size.Z / 2 - 0.15),
+		{ Color = spec.Apron:Lerp(Color3.new(), 0.25), Material = Enum.Material.Leather }
+	)
 	for _, sx in { -1, 1 } do
-		wear("ApronStrap", "UpperTorso", V3(0.14, ut.Size.Y * 0.55, 0.06), CF(sx * ut.Size.X * 0.26, ut.Size.Y * 0.26, -ut.Size.Z / 2 - 0.06), leather)
+		wear(
+			"ApronStrap",
+			"UpperTorso",
+			V3(0.14, ut.Size.Y * 0.55, 0.06),
+			CF(sx * ut.Size.X * 0.26, ut.Size.Y * 0.26, -ut.Size.Z / 2 - 0.06),
+			leather
+		)
 	end
-	wear("Belt", "LowerTorso", V3(lt.Size.X + 0.06, 0.22, lt.Size.Z + 0.06), CF(0, 0.08, 0), { Color = Color3.fromRGB(58, 40, 30), Material = Enum.Material.Leather })
-	wear("Buckle", "LowerTorso", V3(0.3, 0.26, 0.06), CF(0, 0.08, -lt.Size.Z / 2 - 0.05), { Color = Color3.fromRGB(196, 158, 86), Material = Enum.Material.Metal })
+	wear(
+		"Belt",
+		"LowerTorso",
+		V3(lt.Size.X + 0.06, 0.22, lt.Size.Z + 0.06),
+		CF(0, 0.08, 0),
+		{ Color = Color3.fromRGB(58, 40, 30), Material = Enum.Material.Leather }
+	)
+	wear(
+		"Buckle",
+		"LowerTorso",
+		V3(0.3, 0.26, 0.06),
+		CF(0, 0.08, -lt.Size.Z / 2 - 0.05),
+		{ Color = Color3.fromRGB(196, 158, 86), Material = Enum.Material.Metal }
+	)
 	-- волосы, повязка и короткая борода
 	local hair = { Color = spec.Hair, Material = Enum.Material.SmoothPlastic }
-	wear("Hair", "Head", V3(head.Size.X + 0.08, head.Size.Y * 0.36, head.Size.Z + 0.08), CF(0, head.Size.Y * 0.36, 0.02), hair)
-	wear("HairBack", "Head", V3(head.Size.X + 0.06, head.Size.Y * 0.55, 0.22), CF(0, head.Size.Y * 0.08, head.Size.Z / 2 + 0.06), hair)
-	wear("Bandana", "Head", V3(head.Size.X + 0.12, 0.2, head.Size.Z + 0.12), CF(0, head.Size.Y * 0.2, 0), { Color = Color3.fromRGB(150, 62, 48), Material = Enum.Material.Fabric })
-	wear("Beard", "Head", V3(head.Size.X * 0.62, 0.32, 0.12), CF(0, -head.Size.Y * 0.38, -head.Size.Z / 2 - 0.02), hair)
+	wear(
+		"Hair",
+		"Head",
+		V3(head.Size.X + 0.08, head.Size.Y * 0.36, head.Size.Z + 0.08),
+		CF(0, head.Size.Y * 0.36, 0.02),
+		hair
+	)
+	wear(
+		"HairBack",
+		"Head",
+		V3(head.Size.X + 0.06, head.Size.Y * 0.55, 0.22),
+		CF(0, head.Size.Y * 0.08, head.Size.Z / 2 + 0.06),
+		hair
+	)
+	wear(
+		"Bandana",
+		"Head",
+		V3(head.Size.X + 0.12, 0.2, head.Size.Z + 0.12),
+		CF(0, head.Size.Y * 0.2, 0),
+		{ Color = Color3.fromRGB(150, 62, 48), Material = Enum.Material.Fabric }
+	)
+	wear(
+		"Beard",
+		"Head",
+		V3(head.Size.X * 0.62, 0.32, 0.12),
+		CF(0, -head.Size.Y * 0.38, -head.Size.Z / 2 - 0.02),
+		hair
+	)
 	-- нарукавники кузнеца
 	for _, limb in { "LeftLowerArm", "RightLowerArm" } do
 		local la = rig:FindFirstChild(limb)
@@ -731,14 +936,28 @@ local function buildShop(root: Instance): string
 	local rise = halfD * math.tan(slope)
 	local len = halfD / math.cos(slope) + 0.6
 	for _, s in { -1, 1 } do
-		part(m, "Roof", V3(W + 1.6, 0.5, len), at(0, eave + rise / 2, s * halfD / 2) * CFrame.Angles(s * slope, 0, 0), "RoofRed", solid)
+		part(
+			m,
+			"Roof",
+			V3(W + 1.6, 0.5, len),
+			at(0, eave + rise / 2, s * halfD / 2) * CFrame.Angles(s * slope, 0, 0),
+			"RoofRed",
+			solid
+		)
 	end
 	part(m, "Ridge", V3(W + 1.8, 0.5, 0.7), at(0, eave + rise + 0.15, 0), "DarkWood")
 	for i = 0, 3 do
 		local h = rise / 4
 		local depth = D * (1 - (i + 0.5) / 4)
 		for _, x in { -hw + 0.25, hw - 0.25 } do
-			part(m, "Gable", V3(0.5, h, depth), at(x, eave + h * (i + 0.5) - 0.3, 0), "Plaster", { Shadow = true })
+			part(
+				m,
+				"Gable",
+				V3(0.5, h, depth),
+				at(x, eave + h * (i + 0.5) - 0.3, 0),
+				"Plaster",
+				{ Shadow = true }
+			)
 		end
 	end
 
@@ -750,14 +969,34 @@ local function buildShop(root: Instance): string
 	for i = 0, strips - 1 do
 		local x = -hw + sw * (i + 0.5)
 		local key = S.Awning[i % 2 + 1]
-		part(m, "Awning", V3(sw, 0.16, math.sqrt(awnDepth ^ 2 + awnDrop ^ 2) + 0.1), at(x, wallTop - 0.05 - awnDrop / 2, -hd - awnDepth / 2) * CFrame.Angles(-tilt, 0, 0), key, { Shadow = true })
+		part(
+			m,
+			"Awning",
+			V3(sw, 0.16, math.sqrt(awnDepth ^ 2 + awnDrop ^ 2) + 0.1),
+			at(x, wallTop - 0.05 - awnDrop / 2, -hd - awnDepth / 2) * CFrame.Angles(-tilt, 0, 0),
+			key,
+			{ Shadow = true }
+		)
 		part(m, "Valance", V3(sw, 0.55, 0.08), at(x, wallTop - awnDrop - 0.3, -hd - awnDepth - 0.02), key)
-		part(m, "Scallop", V3(0.08, sw * 0.7, sw * 0.7), at(x, wallTop - awnDrop - 0.58, -hd - awnDepth - 0.02) * Ry(90), key, { Shape = Enum.PartType.Cylinder })
+		part(
+			m,
+			"Scallop",
+			V3(0.08, sw * 0.7, sw * 0.7),
+			at(x, wallTop - awnDrop - 0.58, -hd - awnDepth - 0.02) * Ry(90),
+			key,
+			{ Shape = Enum.PartType.Cylinder }
+		)
 	end
 	for _, sx in { -1, 1 } do
 		local from = at(sx * (hw - 0.4), floorY + 5.6, -hd + 0.4).Position
 		local to = at(sx * (hw - 0.4), wallTop - awnDrop - 0.05, -hd - awnDepth + 0.2).Position
-		part(m, "AwningBrace", V3(0.14, 0.14, (to - from).Magnitude), CFrame.lookAt((from + to) / 2, to), "ForgedMetal")
+		part(
+			m,
+			"AwningBrace",
+			V3(0.14, 0.14, (to - from).Magnitude),
+			CFrame.lookAt((from + to) / 2, to),
+			"ForgedMetal"
+		)
 		buildWallLantern(m, at(sx * (hw - 0.1), floorY + 6.2, -hd - 0.35))
 	end
 
@@ -765,9 +1004,28 @@ local function buildShop(root: Instance): string
 	local signZ = -hd + 0.9
 	local barY = eave + rise + 1.7
 	for _, sx in { -1, 1 } do
-		part(m, "SignPost", V3(0.22, barY - eave + 0.6, 0.22), at(sx * 3.7, (barY + eave) / 2 + 0.1, signZ), "ForgedMetal")
-		part(m, "SignFinial", V3(0.42, 0.42, 0.42), at(sx * 3.7, barY + 0.55, signZ), "Bronze", { Shape = Enum.PartType.Ball })
-		part(m, "SignStrut", V3(0.12, 1.1, 0.12), at(sx * 3.25, barY - 0.4, signZ) * CFrame.Angles(0, 0, sx * rad(45)), "ForgedMetal")
+		part(
+			m,
+			"SignPost",
+			V3(0.22, barY - eave + 0.6, 0.22),
+			at(sx * 3.7, (barY + eave) / 2 + 0.1, signZ),
+			"ForgedMetal"
+		)
+		part(
+			m,
+			"SignFinial",
+			V3(0.42, 0.42, 0.42),
+			at(sx * 3.7, barY + 0.55, signZ),
+			"Bronze",
+			{ Shape = Enum.PartType.Ball }
+		)
+		part(
+			m,
+			"SignStrut",
+			V3(0.12, 1.1, 0.12),
+			at(sx * 3.25, barY - 0.4, signZ) * CFrame.Angles(0, 0, sx * rad(45)),
+			"ForgedMetal"
+		)
 	end
 	part(m, "SignBar", V3(7.8, 0.22, 0.22), at(0, barY, signZ), "ForgedMetal")
 	local signH = 2.3
@@ -784,7 +1042,14 @@ local function buildShop(root: Instance): string
 		part(m, "SignTrim", V3(0.16, signH + 0.2, 0.45), signCF * CF(sx * 3.37, 0, 0), "ForgedMetal")
 		for _, sy in { -1, 1 } do
 			for _, sz in { -1, 1 } do
-				part(m, "Rivet", V3(0.16, 0.16, 0.16), signCF * CF(sx * 3.05, sy * 0.85, sz * 0.2), "Bronze", { Shape = Enum.PartType.Ball })
+				part(
+					m,
+					"Rivet",
+					V3(0.16, 0.16, 0.16),
+					signCF * CF(sx * 3.05, sy * 0.85, sz * 0.2),
+					"Bronze",
+					{ Shape = Enum.PartType.Ball }
+				)
 			end
 		end
 	end
@@ -819,7 +1084,14 @@ local function buildShop(root: Instance): string
 	-- прилавок
 	local counterZ = -hd + 1.9
 	part(m, "Counter", V3(W - 3, 2.4, 1.4), at(-0.3, floorY + 1.2, counterZ), "WoodPlanks", solid)
-	part(m, "CounterTop", V3(W - 2.4, 0.3, 1.9), at(-0.3, floorY + 2.55, counterZ - 0.1), "WarmWood", { Collide = true, Shadow = true })
+	part(
+		m,
+		"CounterTop",
+		V3(W - 2.4, 0.3, 1.9),
+		at(-0.3, floorY + 2.55, counterZ - 0.1),
+		"WarmWood",
+		{ Collide = true, Shadow = true }
+	)
 	part(m, "CounterBase", V3(W - 2.8, 0.5, 1.5), at(-0.3, floorY + 0.25, counterZ), "HubWall")
 	for _, x in { -4.6, -1.5, 1.5, 4.0 } do
 		part(m, "CounterTrim", V3(0.3, 2.0, 0.12), at(x, floorY + 1.3, counterZ - 0.72), "DarkWood")
@@ -831,12 +1103,27 @@ local function buildShop(root: Instance): string
 	part(m, "Guard", V3(0.14, 0.14, 0.8), at(-2.15, topY + 0.32, counterZ - 0.1), "Brass")
 	part(m, "Grip", V3(0.7, 0.16, 0.16), at(-1.7, topY + 0.32, counterZ - 0.1), "DarkWood")
 	for i, c in { Color3.fromRGB(206, 72, 72), Color3.fromRGB(84, 160, 210), Color3.fromRGB(206, 72, 72) } do
-		cylV(m, "Flask", 0.22, 0.7, at(1.6 + i * 0.55, topY + 0.35, counterZ), nil, { Material = Enum.Material.Glass, Color = c, Transparency = 0.15 })
+		cylV(
+			m,
+			"Flask",
+			0.22,
+			0.7,
+			at(1.6 + i * 0.55, topY + 0.35, counterZ),
+			nil,
+			{ Material = Enum.Material.Glass, Color = c, Transparency = 0.15 }
+		)
 		cylV(m, "Cork", 0.1, 0.18, at(1.6 + i * 0.55, topY + 0.78, counterZ), "WarmWood")
 	end
 	part(m, "Ledger", V3(1, 0.18, 0.75), at(-0.6, topY + 0.09, counterZ - 0.2) * Ry(12), "Paper")
 	part(m, "LedgerCover", V3(1.04, 0.06, 0.79), at(-0.6, topY + 0.02, counterZ - 0.2) * Ry(12), "ClothRust")
-	part(m, "CoinPouch", V3(0.5, 0.45, 0.5), at(4.4, topY + 0.22, counterZ), "Burlap", { Shape = Enum.PartType.Ball })
+	part(
+		m,
+		"CoinPouch",
+		V3(0.5, 0.45, 0.5),
+		at(4.4, topY + 0.22, counterZ),
+		"Burlap",
+		{ Shape = Enum.PartType.Ball }
+	)
 	for i = 0, 2 do
 		cylV(m, "Coin", 0.16, 0.05, at(4.0 - i * 0.12, topY + 0.03 + i * 0.05, counterZ - 0.4), "Brass")
 	end
@@ -846,7 +1133,14 @@ local function buildShop(root: Instance): string
 	part(m, "Shelf", V3(W - 3, 0.25, 0.8), at(0, floorY + 3.6, backZ - 0.1), "WarmWood")
 	for i = 0, 6 do
 		local c = GOODS_COLORS[i % 3 + 1]
-		part(m, "Bottle", V3(0.45, 0.7, 0.45), at(-3.6 + i * 1.2, floorY + 4.08, backZ - 0.1), nil, { Material = Enum.Material.Glass, Color = c, Transparency = 0.15 })
+		part(
+			m,
+			"Bottle",
+			V3(0.45, 0.7, 0.45),
+			at(-3.6 + i * 1.2, floorY + 4.08, backZ - 0.1),
+			nil,
+			{ Material = Enum.Material.Glass, Color = c, Transparency = 0.15 }
+		)
 	end
 	local crest = at(0, floorY + 6.2, backZ + 0.15)
 	cylX(m, "Shield", 1.15, 0.2, crest * Ry(90), "ClothRust", { Shadow = true })
@@ -866,12 +1160,21 @@ local function buildShop(root: Instance): string
 		part(m, "RackGuard", V3(0.18, 0.12, 0.8), s * CF(0, -1.1, 0), "Brass")
 	end
 	for i, z in { 0.6, 1.9 } do
-		cylV(m, "Barrel", 0.65, 1.6, at(-hw + 1.3, floorY + 0.8, z), "WarmWood", { Collide = i == 1, Shadow = true })
+		cylV(
+			m,
+			"Barrel",
+			0.65,
+			1.6,
+			at(-hw + 1.3, floorY + 0.8, z),
+			"WarmWood",
+			{ Collide = i == 1, Shadow = true }
+		)
 		cylV(m, "Hoop", 0.68, 0.12, at(-hw + 1.3, floorY + 1.2, z), "ForgedMetal")
 	end
 	part(m, "Crate", V3(1.2, 1, 1.2), at(-hw + 1.3, floorY + 2.1, 1.2) * Ry(10), "WoodPlanks")
 	-- тёплый свет внутри
-	local glow = part(m, "InteriorLight", V3(0.4, 0.4, 0.4), at(0, wallTop - 0.8, 0.5), nil, { Transparency = 1 })
+	local glow =
+		part(m, "InteriorLight", V3(0.4, 0.4, 0.4), at(0, wallTop - 0.8, 0.5), nil, { Transparency = 1 })
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 196, 128)
 	light.Range = 14
@@ -882,10 +1185,14 @@ local function buildShop(root: Instance): string
 
 	-- торговец за прилавком и якорь окна магазина (ShopService вешает на него ProximityPrompt)
 	local merchant = buildMerchant(m, at(-0.3, floorY, counterZ + 1.8), S.Merchant, S.ShopId)
-	local anchor = part(m, "ShopAnchor", V3(1, 1, 1), at(-0.3, floorY + 4.2, counterZ - 0.6), nil, { Transparency = 1 })
+	local anchor =
+		part(m, "ShopAnchor", V3(1, 1, 1), at(-0.3, floorY + 4.2, counterZ - 0.6), nil, { Transparency = 1 })
 	anchor:SetAttribute("ShopId", S.ShopId)
 	game:GetService("CollectionService"):AddTag(anchor, "ShopStall")
-	return ("лавка SHOP: торговец %s, якорь %s"):format(if merchant then "есть" else "НЕ СОЗДАН", anchor:GetFullName())
+	return ("лавка SHOP: торговец %s, якорь %s"):format(
+		if merchant then "есть" else "НЕ СОЗДАН",
+		anchor:GetFullName()
+	)
 end
 
 ---------------------------------------------------------------------------
@@ -928,7 +1235,14 @@ local function buildSmithy(root: Instance)
 		for _, x in { -3.6, 3.6 } do
 			part(m, "Post", V3(0.5, 8, 0.5), at(x, 4, -2.6), "DarkWood", { Collide = true })
 		end
-		part(m, "Roof", V3(9, 0.4, 6.5), at(0, 8.4, 0.2) * CFrame.Angles(rad(-14), 0, 0), "RoofBrown", { Shadow = true })
+		part(
+			m,
+			"Roof",
+			V3(9, 0.4, 6.5),
+			at(0, 8.4, 0.2) * CFrame.Angles(rad(-14), 0, 0),
+			"RoofBrown",
+			{ Shadow = true }
+		)
 		part(m, "Bellows", V3(1.6, 0.8, 2.2), at(3.8, 1.2, 1), "DarkWood")
 	end
 
@@ -1044,7 +1358,14 @@ local function buildGuildHall(root: Instance)
 		local h = rise / steps
 		local depth = d * (1 - (i + 0.5) / steps)
 		for _, x in { -w / 2, w / 2 } do
-			part(m, "Gable", V3(0.6, h, depth), at(x, roofTop + h * (i + 0.5), 0), "Plaster", { Shadow = true })
+			part(
+				m,
+				"Gable",
+				V3(0.6, h, depth),
+				at(x, roofTop + h * (i + 0.5), 0),
+				"Plaster",
+				{ Shadow = true }
+			)
 		end
 	end
 	part(m, "Ridge", V3(w + 2.2, 0.6, 0.8), at(0, roofTop + rise + 0.2, 0), "DarkWood")
@@ -1070,7 +1391,14 @@ local function buildQuestBoard(root: Instance)
 	part(m, "Trim", V3(7.6, 0.4, 0.55), at(0, 6.05, 0), "DarkWood")
 	part(m, "Trim", V3(7.6, 0.4, 0.55), at(0, 1.75, 0), "DarkWood")
 	for _, s in { -1, 1 } do
-		part(m, "Roof", V3(8.4, 0.25, 1.5), at(0, 6.75, s * 0.55) * CFrame.Angles(s * rad(28), 0, 0), "RoofRed", { Shadow = true })
+		part(
+			m,
+			"Roof",
+			V3(8.4, 0.25, 1.5),
+			at(0, 6.75, s * 0.55) * CFrame.Angles(s * rad(28), 0, 0),
+			"RoofRed",
+			{ Shadow = true }
+		)
 	end
 	local header = part(m, "Header", V3(5.2, 0.9, 0.2), at(0, 5.4, -0.3), "Bronze")
 	label(header, Enum.NormalId.Front, B.Title)
@@ -1084,9 +1412,17 @@ local function buildQuestBoard(root: Instance)
 		{ 0.2, 2.7, 5 },
 		{ 2.1, 2.9, 2 },
 	}
-	local tints = { Color3.fromRGB(240, 228, 196), Color3.fromRGB(236, 214, 170), Color3.fromRGB(250, 238, 214) }
+	local tints =
+		{ Color3.fromRGB(240, 228, 196), Color3.fromRGB(236, 214, 170), Color3.fromRGB(250, 238, 214) }
 	for i, n in notes do
-		part(m, "Note", V3(1.1, 1.3, 0.06), at(n[1], n[2], -0.24) * CFrame.Angles(0, 0, rad(n[3])), "Paper", { Color = tints[i % 3 + 1] })
+		part(
+			m,
+			"Note",
+			V3(1.1, 1.3, 0.06),
+			at(n[1], n[2], -0.24) * CFrame.Angles(0, 0, rad(n[3])),
+			"Paper",
+			{ Color = tints[i % 3 + 1] }
+		)
 		part(m, "Pin", V3(0.14, 0.14, 0.1), at(n[1], n[2] + 0.5, -0.3), "Bronze")
 	end
 	part(m, "Ledge", V3(7, 0.25, 0.7), at(0, 1.55, -0.45), "WarmWood")
@@ -1096,7 +1432,14 @@ local function buildQuestBoard(root: Instance)
 	end
 	-- точка под стартового квестового NPC
 	local q = Hub.Quest.QuestGiver
-	local spot = part(root, "QuestGiverSpot", V3(2, 1, 2), grounded(frame(q.R, q.Th, q.X, 0, 0)) * CF(0, 0.5, 0), nil, { Transparency = 1 })
+	local spot = part(
+		root,
+		"QuestGiverSpot",
+		V3(2, 1, 2),
+		grounded(frame(q.R, q.Th, q.X, 0, 0)) * CF(0, 0.5, 0),
+		nil,
+		{ Transparency = 1 }
+	)
 	spot:SetAttribute("NpcRole", "QuestGiver")
 end
 
@@ -1146,7 +1489,14 @@ local function buildWell(parent: Instance)
 	part(m, "Rope", V3(0.08, 2, 0.08), cf * CF(0, 4.15, 0), "Burlap")
 	cylV(m, "Bucket", 0.45, 0.7, cf * CF(0, 2.9, 0), "WarmWood")
 	for _, s in { -1, 1 } do
-		part(m, "Roof", V3(5.8, 0.25, 2.2), cf * CF(0, 7.4, s * 0.85) * CFrame.Angles(s * rad(35), 0, 0), "RoofRed", { Shadow = true })
+		part(
+			m,
+			"Roof",
+			V3(5.8, 0.25, 2.2),
+			cf * CF(0, 7.4, s * 0.85) * CFrame.Angles(s * rad(35), 0, 0),
+			"RoofRed",
+			{ Shadow = true }
+		)
 	end
 end
 
@@ -1219,19 +1569,55 @@ local function buildGlade(root: Instance): number
 		local g = groundAt(v.X, v.Y)
 		local m = model(root, "Boulder")
 		for k = 1, 2 + i % 2 do
-			local s = V3(rng:NextNumber(3.5, 6), rng:NextNumber(2.5, 4.5), rng:NextNumber(3.5, 5.5)) * (if k == 1 then 1 else 0.65)
-			local off = if k == 1 then Vector3.zero else V3(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
-			local rot = CFrame.Angles(rad(rng:NextNumber(-12, 12)), rad(rng:NextNumber(0, 90)), rad(rng:NextNumber(-12, 12)))
-			part(m, "Rock", s, CF(v.X + off.X, g + s.Y * 0.4, v.Y + off.Z) * rot, "StoneBlue", { Collide = true, Shadow = true })
+			local s = V3(rng:NextNumber(3.5, 6), rng:NextNumber(2.5, 4.5), rng:NextNumber(3.5, 5.5))
+				* (if k == 1 then 1 else 0.65)
+			local off = if k == 1
+				then Vector3.zero
+				else V3(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
+			local rot = CFrame.Angles(
+				rad(rng:NextNumber(-12, 12)),
+				rad(rng:NextNumber(0, 90)),
+				rad(rng:NextNumber(-12, 12))
+			)
+			part(
+				m,
+				"Rock",
+				s,
+				CF(v.X + off.X, g + s.Y * 0.4, v.Y + off.Z) * rot,
+				"StoneBlue",
+				{ Collide = true, Shadow = true }
+			)
 		end
 	end
 	-- руины: обломанные колонны и упавшая колонна
 	for _, c in G.Columns do
 		local g = groundAt(c.At.X, c.At.Y)
 		local m = model(root, "RuinColumn")
-		part(m, "Base", V3(3.2, 0.8, 3.2), CF(c.At.X, g + 0.4, c.At.Y), "HubWallCap", { Collide = true, Shadow = true })
-		cylV(m, "Shaft", 1.1, c.Height, CF(c.At.X, g + 0.8 + c.Height / 2, c.At.Y), "HubWall", { Collide = true, Shadow = true })
-		part(m, "Break", V3(1.8, 0.8, 1.6), CF(c.At.X, g + 0.8 + c.Height, c.At.Y) * CFrame.Angles(rad(14), rad(30), rad(-10)), "HubWall", { Shadow = true })
+		part(
+			m,
+			"Base",
+			V3(3.2, 0.8, 3.2),
+			CF(c.At.X, g + 0.4, c.At.Y),
+			"HubWallCap",
+			{ Collide = true, Shadow = true }
+		)
+		cylV(
+			m,
+			"Shaft",
+			1.1,
+			c.Height,
+			CF(c.At.X, g + 0.8 + c.Height / 2, c.At.Y),
+			"HubWall",
+			{ Collide = true, Shadow = true }
+		)
+		part(
+			m,
+			"Break",
+			V3(1.8, 0.8, 1.6),
+			CF(c.At.X, g + 0.8 + c.Height, c.At.Y) * CFrame.Angles(rad(14), rad(30), rad(-10)),
+			"HubWall",
+			{ Shadow = true }
+		)
 	end
 	do
 		local F = G.Fallen
@@ -1239,7 +1625,14 @@ local function buildGlade(root: Instance): number
 		local m = model(root, "FallenColumn")
 		local cf = CF(F.At.X, g + 1, F.At.Y) * Ry(F.Angle)
 		cylX(m, "Shaft", 1.1, F.Length, cf, "HubWall", { Collide = true, Shadow = true })
-		part(m, "Capital", V3(1.2, 3, 3), cf * CF(F.Length / 2 + 0.5, 0.4, 0), "HubWallCap", { Collide = true, Shadow = true })
+		part(
+			m,
+			"Capital",
+			V3(1.2, 3, 3),
+			cf * CF(F.Length / 2 + 0.5, 0.4, 0),
+			"HubWallCap",
+			{ Collide = true, Shadow = true }
+		)
 	end
 	return #G.Dummies
 end
@@ -1317,7 +1710,13 @@ function HubBuilder.build(): string
 	local lines = {}
 	local t0 = os.clock()
 
-	table.insert(lines, ("в бэкап (ServerStorage.%s): %d объектов старого города"):format(Hub.BackupName, retireOld()))
+	table.insert(
+		lines,
+		("в бэкап (ServerStorage.%s): %d объектов старого города"):format(
+			Hub.BackupName,
+			retireOld()
+		)
+	)
 
 	local parentPath = table.clone(Hub.FolderPath)
 	local name = table.remove(parentPath)
@@ -1412,10 +1811,41 @@ function HubBuilder.build(): string
 			end
 		end
 	end
-	table.insert(lines, ("стена: %d сегментов, башен %d, ворот %d"):format(wall:GetAttribute("Segments"), #Hub.Towers.At, #Hub.Gates))
-	table.insert(lines, ("фонарей %d (с тенями %d), клумб с деревьями %d, NPC перенесено: %s"):format(#Hub.Lamps, keyCount, trees, table.concat(npcs, ", ")))
-	table.insert(lines, ("поляна: точек манекенов %d, валунов %d, колонн %d"):format(dummies, #Hub.Glade.Boulders, #Hub.Glade.Columns + 1))
-	table.insert(lines, ("деталей %d: с тенью %d, с коллизией %d; %.1f с → %s"):format(parts, shadows, colliders, os.clock() - t0, root:GetFullName()))
+	table.insert(
+		lines,
+		("стена: %d сегментов, башен %d, ворот %d"):format(
+			wall:GetAttribute("Segments"),
+			#Hub.Towers.At,
+			#Hub.Gates
+		)
+	)
+	table.insert(
+		lines,
+		("фонарей %d (с тенями %d), клумб с деревьями %d, NPC перенесено: %s"):format(
+			#Hub.Lamps,
+			keyCount,
+			trees,
+			table.concat(npcs, ", ")
+		)
+	)
+	table.insert(
+		lines,
+		("поляна: точек манекенов %d, валунов %d, колонн %d"):format(
+			dummies,
+			#Hub.Glade.Boulders,
+			#Hub.Glade.Columns + 1
+		)
+	)
+	table.insert(
+		lines,
+		("деталей %d: с тенью %d, с коллизией %d; %.1f с → %s"):format(
+			parts,
+			shadows,
+			colliders,
+			os.clock() - t0,
+			root:GetFullName()
+		)
+	)
 
 	if isEditMode() then
 		pcall(function()

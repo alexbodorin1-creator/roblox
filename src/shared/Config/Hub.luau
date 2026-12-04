@@ -84,7 +84,13 @@ Hub.Wall = {
 }
 -- Ворота одни — главные (боковые восточные/западные убраны: стена на 90° и 270° сплошная).
 Hub.Gates = {
-	{ Name = "MainGate", Th = 0, Main = true, Inner = "⚔ БОЕВАЯ ЗОНА ⚔", Outer = "ГОРОД НАЧАЛ · SAFE ZONE" },
+	{
+		Name = "MainGate",
+		Th = 0,
+		Main = true,
+		Inner = "⚔ БОЕВАЯ ЗОНА ⚔",
+		Outer = "ГОРОД НАЧАЛ · SAFE ZONE",
+	},
 }
 Hub.GateSize = { Opening = 14, Pillar = Vector3.new(4.5, 19, 7), ArchRadius = 7, ArchCenterY = 9 } -- y от низа стены
 Hub.Towers = {
@@ -100,7 +106,13 @@ Hub.Towers = {
 -- Фонари: { r, θ, lx (сдвиг вдоль окружности), Key = тени }
 ---------------------------------------------------------------------------
 Hub.Lamp = {
-	Light = { Color = Color3.fromRGB(255, 180, 100), KeyRange = 18, KeyBrightness = 1.3, Range = 13, Brightness = 0.9 },
+	Light = {
+		Color = Color3.fromRGB(255, 180, 100),
+		KeyRange = 18,
+		KeyBrightness = 1.3,
+		Range = 13,
+		Brightness = 0.9,
+	},
 }
 local L = {}
 local function lamp(r: number, th: number, lx: number?, key: boolean?)
@@ -144,9 +156,19 @@ Hub.Market = {
 	Th = 315,
 	Stalls = {
 		-- Sign (необязательно) — табличка над тентом; сейчас ларьки без надписей
-		{ Local = Vector2.new(-10.5, 2), FaceTo = Vector2.new(0, 2), Awning = "AwningRed", Goods = "Potions" },
+		{
+			Local = Vector2.new(-10.5, 2),
+			FaceTo = Vector2.new(0, 2),
+			Awning = "AwningRed",
+			Goods = "Potions",
+		},
 		{ Local = Vector2.new(10.5, 2), FaceTo = Vector2.new(0, 2), Awning = "AwningBlue", Goods = "Sacks" },
-		{ Local = Vector2.new(-6.5, -9), FaceTo = Vector2.new(-3, -20), Awning = "AwningGold", Goods = "Crates" },
+		{
+			Local = Vector2.new(-6.5, -9),
+			FaceTo = Vector2.new(-3, -20),
+			Awning = "AwningGold",
+			Goods = "Crates",
+		},
 	},
 	Cart = { Local = Vector2.new(8, -9), Angle = 20 },
 }
@@ -188,7 +210,13 @@ Hub.Smithy = {
 
 -- Квестовая зона: здание гильдии/таверны и доска заданий.
 Hub.Quest = {
-	Hall = { R = 78, Th = 180, Width = 28, Depth = 16, Sign = "ГИЛЬДИЯ ПРИКЛЮЧЕНЦЕВ · ТАВЕРНА" },
+	Hall = {
+		R = 78,
+		Th = 180,
+		Width = 28,
+		Depth = 16,
+		Sign = "ГИЛЬДИЯ ПРИКЛЮЧЕНЦЕВ · ТАВЕРНА",
+	},
 	Board = { R = 56, Th = 180, X = -9, Title = "ДОСКА ЗАДАНИЙ" },
 	QuestGiver = { R = 52, Th = 180, X = -3 }, -- точка под стартового квестового NPC (атрибут NpcRole = QuestGiver)
 }
@@ -199,10 +227,46 @@ Hub.Quest = {
 Hub.Decor = {
 	-- указатели на перекрёстках: { r, θ, lx, { {текст, цель (Vector2 мира)}, ... } }
 	Signposts = {
-		{ R = 45, Th = 0, X = 8, To = { { "Ворота · Поляна", Hub.pos(95, 0) }, { "Лавка · Рынок", Hub.pos(60, 315) }, { "Кузня", Hub.pos(60, 45) } } },
-		{ R = 45, Th = 90, X = 8, To = { { "Кузня", Hub.pos(60, 45) }, { "Гильдия", Hub.pos(70, 180) }, { "Ворота", Hub.pos(95, 0) } } },
-		{ R = 45, Th = 270, X = 8, To = { { "Лавка · Рынок", Hub.pos(60, 315) }, { "Гильдия", Hub.pos(70, 180) }, { "Ворота", Hub.pos(95, 0) } } },
-		{ R = 45, Th = 180, X = 8, To = { { "Гильдия · Таверна", Hub.pos(70, 180) }, { "Площадь", Hub.pos(0, 0) }, { "Ворота", Hub.pos(95, 0) } } },
+		{
+			R = 45,
+			Th = 0,
+			X = 8,
+			To = {
+				{ "Ворота · Поляна", Hub.pos(95, 0) },
+				{ "Лавка · Рынок", Hub.pos(60, 315) },
+				{ "Кузня", Hub.pos(60, 45) },
+			},
+		},
+		{
+			R = 45,
+			Th = 90,
+			X = 8,
+			To = {
+				{ "Кузня", Hub.pos(60, 45) },
+				{ "Гильдия", Hub.pos(70, 180) },
+				{ "Ворота", Hub.pos(95, 0) },
+			},
+		},
+		{
+			R = 45,
+			Th = 270,
+			X = 8,
+			To = {
+				{ "Лавка · Рынок", Hub.pos(60, 315) },
+				{ "Гильдия", Hub.pos(70, 180) },
+				{ "Ворота", Hub.pos(95, 0) },
+			},
+		},
+		{
+			R = 45,
+			Th = 180,
+			X = 8,
+			To = {
+				{ "Гильдия · Таверна", Hub.pos(70, 180) },
+				{ "Площадь", Hub.pos(0, 0) },
+				{ "Ворота", Hub.pos(95, 0) },
+			},
+		},
 	},
 	Well = { R = 48, Th = 216 },
 	-- каменные клумбы: деревья из World.SafeZone.Decor пересаживаются в них по порядку
@@ -219,7 +283,13 @@ Hub.Decor = {
 -- Снаружи главных ворот: тренировочные манекены (точки спавна Dummy_1/2 для Config/Enemies) и поляна с валунами/руинами.
 Hub.Glade = {
 	Dummies = { Vector2.new(-12, -86), Vector2.new(12, -86) },
-	Boulders = { Vector2.new(-30, -92), Vector2.new(33, -95), Vector2.new(-44, -112), Vector2.new(46, -117), Vector2.new(-17, -116) },
+	Boulders = {
+		Vector2.new(-30, -92),
+		Vector2.new(33, -95),
+		Vector2.new(-44, -112),
+		Vector2.new(46, -117),
+		Vector2.new(-17, -116),
+	},
 	Columns = {
 		{ At = Vector2.new(-34, -101), Height = 6 },
 		{ At = Vector2.new(-29, -104), Height = 3.2 },

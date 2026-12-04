@@ -31,8 +31,8 @@ local VillageBuilder = {}
 
 local Kit = require(script.Kit)
 local root, section, commit, W, part, folder = Kit.root, Kit.section, Kit.commit, Kit.W, Kit.part, Kit.folder
-local jitter, distToSeg, beam, ring, gableRoof, steppedRoof = Kit.jitter, Kit.distToSeg, Kit.beam, Kit.ring, Kit.gableRoof, Kit.steppedRoof
-
+local jitter, distToSeg, ring, gableRoof, steppedRoof =
+	Kit.jitter, Kit.distToSeg, Kit.ring, Kit.gableRoof, Kit.steppedRoof
 
 local C -- Config/Village, перечитывается при каждом build
 local V3 = Vector3.new
@@ -252,13 +252,17 @@ local function buildTree(parent: Model, base: Vector3)
 	o.Name, o.Size, o.CFrame = "Trunk", v(5, 14, 5), CFrame.new(base + v(0, 7, 0))
 	part(tree, o)
 	o = table.clone(wood)
-	o.Name, o.Size, o.CFrame = "TrunkTop", v(4, 8, 4), CFrame.new(base + v(0.4, 17, -0.3)) * CFrame.Angles(0, rad(20), rad(4))
+	o.Name, o.Size, o.CFrame =
+		"TrunkTop", v(4, 8, 4), CFrame.new(base + v(0.4, 17, -0.3)) * CFrame.Angles(0, rad(20), rad(4))
 	part(tree, o)
 	for i = 0, 3 do
 		o = table.clone(wood)
 		o.Name, o.Class = "Root", "WedgePart"
 		o.Size = v(3, 3, 4)
-		o.CFrame = CFrame.new(base) * CFrame.Angles(0, rad(90 * i + 45), 0) * CFrame.new(0, 1.5 * S, -4.2 * S) * CFrame.Angles(0, math.pi, 0)
+		o.CFrame = CFrame.new(base)
+			* CFrame.Angles(0, rad(90 * i + 45), 0)
+			* CFrame.new(0, 1.5 * S, -4.2 * S)
+			* CFrame.Angles(0, math.pi, 0)
 		o.Collide = false
 		part(tree, o)
 	end
@@ -268,7 +272,10 @@ local function buildTree(parent: Model, base: Vector3)
 		o = table.clone(wood)
 		o.Name, o.Collide = "Branch", false
 		o.Size = v(1.8, 1.8, b[3])
-		o.CFrame = CFrame.new(base + v(0, 17, 0)) * CFrame.Angles(0, rad(b[1]), 0) * CFrame.Angles(rad(b[2]), 0, 0) * CFrame.new(0, 0, -b[3] * S / 2)
+		o.CFrame = CFrame.new(base + v(0, 17, 0))
+			* CFrame.Angles(0, rad(b[1]), 0)
+			* CFrame.Angles(rad(b[2]), 0, 0)
+			* CFrame.new(0, 0, -b[3] * S / 2)
 		part(tree, o)
 	end
 	-- угловатая крона из пересекающихся брусков
@@ -423,9 +430,27 @@ local ellipsePoint = Kit.ellipsePoint
 local function buildTower(parent: Model, cf: CFrame, size: number, height: number)
 	local Wa = C.Wall
 	local t = folder(parent, "Tower")
-	part(t, { Name = "Plinth", Size = V3(size + 3, 3, size + 3), CFrame = cf * CFrame.new(0, 1.5, 0), Material = Wa.Plinth.Material, Color = Wa.Plinth.Color })
-	part(t, { Name = "Body", Size = V3(size, height, size), CFrame = cf * CFrame.new(0, height / 2, 0), Material = Wa.Body.Material, Color = Wa.Body.Color })
-	part(t, { Name = "Cap", Size = V3(size + 1.6, 1.2, size + 1.6), CFrame = cf * CFrame.new(0, height + 0.6, 0), Material = Wa.Cap.Material, Color = Wa.Cap.Color })
+	part(t, {
+		Name = "Plinth",
+		Size = V3(size + 3, 3, size + 3),
+		CFrame = cf * CFrame.new(0, 1.5, 0),
+		Material = Wa.Plinth.Material,
+		Color = Wa.Plinth.Color,
+	})
+	part(t, {
+		Name = "Body",
+		Size = V3(size, height, size),
+		CFrame = cf * CFrame.new(0, height / 2, 0),
+		Material = Wa.Body.Material,
+		Color = Wa.Body.Color,
+	})
+	part(t, {
+		Name = "Cap",
+		Size = V3(size + 1.6, 1.2, size + 1.6),
+		CFrame = cf * CFrame.new(0, height + 0.6, 0),
+		Material = Wa.Cap.Material,
+		Color = Wa.Cap.Color,
+	})
 	-- зубцы по углам и серединам
 	local h = (size + 1.6) / 2 - 0.8
 	for _, p in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 }, { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
@@ -453,10 +478,21 @@ local function buildTower(parent: Model, cf: CFrame, size: number, height: numbe
 	local wood = { Material = Wa.Timber.Material, Color = Wa.Timber.Color }
 	for _, p in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
 		local o = table.clone(wood)
-		o.Name, o.Size, o.CFrame, o.Collide = "RoofPost", V3(0.9, 5, 0.9), cf * CFrame.new(p[1] * (size / 2 - 1), height + 3.7, p[2] * (size / 2 - 1)), false
+		o.Name, o.Size, o.CFrame, o.Collide =
+			"RoofPost",
+			V3(0.9, 5, 0.9),
+			cf * CFrame.new(p[1] * (size / 2 - 1), height + 3.7, p[2] * (size / 2 - 1)),
+			false
 		part(t, o)
 	end
-	steppedRoof(t, cf * CFrame.new(0, height + 6.2, 0), size + 2.4, 5, 1.4, { Name = "Roof", Material = Wa.Roof.Material, Color = Wa.Roof.Color })
+	steppedRoof(
+		t,
+		cf * CFrame.new(0, height + 6.2, 0),
+		size + 2.4,
+		5,
+		1.4,
+		{ Name = "Roof", Material = Wa.Roof.Material, Color = Wa.Roof.Color }
+	)
 end
 
 local function buildGate(parent: Model)
@@ -472,15 +508,29 @@ local function buildGate(parent: Model)
 
 	for _, s in { -1, 1 } do
 		local cf = CFrame.new(s * tx, top, z)
-		part(gate, { Name = "GateTowerPlinth", Size = V3(ts + 2, 3, ts + 4), CFrame = cf * CFrame.new(0, 1.5, 0), Material = Wa.Plinth.Material, Color = Wa.Plinth.Color })
-		part(gate, { Name = "GateTower", Size = V3(ts, H, ts), CFrame = cf * CFrame.new(0, H / 2, 0), Material = Wa.Body.Material, Color = Wa.Body.Color })
+		part(gate, {
+			Name = "GateTowerPlinth",
+			Size = V3(ts + 2, 3, ts + 4),
+			CFrame = cf * CFrame.new(0, 1.5, 0),
+			Material = Wa.Plinth.Material,
+			Color = Wa.Plinth.Color,
+		})
+		part(gate, {
+			Name = "GateTower",
+			Size = V3(ts, H, ts),
+			CFrame = cf * CFrame.new(0, H / 2, 0),
+			Material = Wa.Body.Material,
+			Color = Wa.Body.Color,
+		})
 		-- угловые контрфорсы снаружи
 		for _, sz in { -1, 1 } do
 			part(gate, {
 				Name = "Buttress",
 				Class = "WedgePart",
 				Size = V3(3, 10, 3),
-				CFrame = cf * CFrame.new(s * (ts / 2 - 1.5), 5, sz * (ts / 2 + 1.5)) * CFrame.Angles(0, if sz > 0 then math.pi else 0, 0),
+				CFrame = cf
+					* CFrame.new(s * (ts / 2 - 1.5), 5, sz * (ts / 2 + 1.5))
+					* CFrame.Angles(0, if sz > 0 then math.pi else 0, 0),
 				Material = Wa.Plinth.Material,
 				Color = Wa.Plinth.Color,
 			})
@@ -488,22 +538,48 @@ local function buildGate(parent: Model)
 		-- знамёна на внешней (южной) и внутренней стороне
 		for _, face in { 1, -1 } do
 			local bcf = cf * CFrame.new(0, H - 8, face * (ts / 2 + 0.25))
-			part(gate, { Name = "Banner", Size = V3(5, 11, 0.3), CFrame = bcf, Material = Enum.Material.Fabric, Color = Ga.Banner, Collide = false, Shadow = false })
-			part(gate, { Name = "BannerTrim", Size = V3(5.6, 0.6, 0.5), CFrame = bcf * CFrame.new(0, 5.6, 0), Material = Enum.Material.Wood, Color = Wa.Timber.Color, Collide = false })
-			part(gate, { Name = "BannerEmblem", Size = V3(2, 2, 0.4), CFrame = bcf * CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, rad(45)), Material = Enum.Material.SmoothPlastic, Color = Ga.Trim, Collide = false, Shadow = false })
+			part(gate, {
+				Name = "Banner",
+				Size = V3(5, 11, 0.3),
+				CFrame = bcf,
+				Material = Enum.Material.Fabric,
+				Color = Ga.Banner,
+				Collide = false,
+				Shadow = false,
+			})
+			part(gate, {
+				Name = "BannerTrim",
+				Size = V3(5.6, 0.6, 0.5),
+				CFrame = bcf * CFrame.new(0, 5.6, 0),
+				Material = Enum.Material.Wood,
+				Color = Wa.Timber.Color,
+				Collide = false,
+			})
+			part(gate, {
+				Name = "BannerEmblem",
+				Size = V3(2, 2, 0.4),
+				CFrame = bcf * CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, rad(45)),
+				Material = Enum.Material.SmoothPlastic,
+				Color = Ga.Trim,
+				Collide = false,
+				Shadow = false,
+			})
 		end
 	end
 
 	-- каменная перемычка над проёмом и угловые «арочные» клинья
 	local lintel = table.clone(stone)
-	lintel.Name, lintel.Size, lintel.CFrame = "Lintel", V3(Ga.Width + 0.2, 6, ts - 2), CFrame.new(0, top + Ga.Height + 3, z)
+	lintel.Name, lintel.Size, lintel.CFrame =
+		"Lintel", V3(Ga.Width + 0.2, 6, ts - 2), CFrame.new(0, top + Ga.Height + 3, z)
 	part(gate, lintel)
 	for _, s in { -1, 1 } do
 		part(gate, {
 			Name = "ArchCorner",
 			Class = "WedgePart",
 			Size = V3(ts - 2, 3, 3),
-			CFrame = CFrame.new(s * (Ga.Width / 2 - 1.5), top + Ga.Height - 1.5, z) * CFrame.Angles(0, rad(-90 * s), 0) * CFrame.Angles(0, 0, math.pi),
+			CFrame = CFrame.new(s * (Ga.Width / 2 - 1.5), top + Ga.Height - 1.5, z)
+				* CFrame.Angles(0, rad(-90 * s), 0)
+				* CFrame.Angles(0, 0, math.pi),
 			Material = Wa.Cap.Material,
 			Color = Wa.Cap.Color,
 		})
@@ -521,8 +597,20 @@ local function buildGate(parent: Model)
 	local hd = ts - 2
 	local storyH = 8
 	local y0 = top + H
-	part(gate, { Name = "Floor", Size = V3(hw + 1, 1, hd + 2), CFrame = CFrame.new(0, y0 + 0.5, z), Material = Wa.Timber.Material, Color = Wa.Timber.Color })
-	part(gate, { Name = "UpperWalls", Size = V3(hw - 1, storyH, hd), CFrame = CFrame.new(0, y0 + 1 + storyH / 2, z), Material = Wa.Plaster.Material, Color = Wa.Plaster.Color })
+	part(gate, {
+		Name = "Floor",
+		Size = V3(hw + 1, 1, hd + 2),
+		CFrame = CFrame.new(0, y0 + 0.5, z),
+		Material = Wa.Timber.Material,
+		Color = Wa.Timber.Color,
+	})
+	part(gate, {
+		Name = "UpperWalls",
+		Size = V3(hw - 1, storyH, hd),
+		CFrame = CFrame.new(0, y0 + 1 + storyH / 2, z),
+		Material = Wa.Plaster.Material,
+		Color = Wa.Plaster.Color,
+	})
 	local timber = { Material = Wa.Timber.Material, Color = Wa.Timber.Color, Collide = false }
 	for _, face in { -1, 1 } do
 		local fz = z + face * (hd / 2 + 0.2)
@@ -557,7 +645,15 @@ local function buildGate(parent: Model)
 		end
 		-- окна: утопленное тёмное стекло с переплётом
 		for _, x in { -bay * 1.5, bay * 1.5 } do
-			part(gate, { Name = "Window", Size = V3(3.4, 3.4, 0.3), CFrame = CFrame.new(x, y0 + 1 + storyH / 2, fz - face * 0.25), Material = Enum.Material.Glass, Color = Color3.fromRGB(44, 56, 70), Collide = false, Shadow = false })
+			part(gate, {
+				Name = "Window",
+				Size = V3(3.4, 3.4, 0.3),
+				CFrame = CFrame.new(x, y0 + 1 + storyH / 2, fz - face * 0.25),
+				Material = Enum.Material.Glass,
+				Color = Color3.fromRGB(44, 56, 70),
+				Collide = false,
+				Shadow = false,
+			})
 			for _, sz in { V3(0.3, 3.6, 0.4), V3(3.6, 0.3, 0.4) } do
 				local o = table.clone(timber)
 				o.Name, o.Size, o.CFrame = "Mullion", sz, CFrame.new(x, y0 + 1 + storyH / 2, fz)
@@ -570,7 +666,14 @@ local function buildGate(parent: Model)
 	end
 	-- двускатная крыша (конёк вдоль X) с фронтонами
 	local roofBase = CFrame.new(0, y0 + 1 + storyH, z)
-	gableRoof(gate, roofBase, hw + 3, hd + 4, 7, { Name = "Roof", Material = Wa.Roof.Material, Color = Wa.Roof.Color })
+	gableRoof(
+		gate,
+		roofBase,
+		hw + 3,
+		hd + 4,
+		7,
+		{ Name = "Roof", Material = Wa.Roof.Material, Color = Wa.Roof.Color }
+	)
 	local o = table.clone(timber)
 	o.Name, o.Size, o.CFrame = "Ridge", V3(hw + 4, 0.9, 0.9), roofBase * CFrame.new(0, 7.1, 0)
 	part(gate, o)
@@ -604,10 +707,25 @@ local function buildGate(parent: Model)
 	local leafW = Ga.Width / 2
 	for _, s in { -1, 1 } do
 		local hinge = CFrame.new(s * Ga.Width / 2, top + Ga.Height / 2, z - (ts - 2) / 2 + 0.6)
-		local leafCf = hinge * CFrame.Angles(0, rad(-s * Ga.Door.OpenAngle), 0) * CFrame.new(-s * leafW / 2, 0, 0)
-		part(doors, { Name = "Leaf", Size = V3(leafW, Ga.Height - 0.4, 0.8), CFrame = leafCf, Material = Ga.Door.Material, Color = Ga.Door.Color })
+		local leafCf = hinge
+			* CFrame.Angles(0, rad(-s * Ga.Door.OpenAngle), 0)
+			* CFrame.new(-s * leafW / 2, 0, 0)
+		part(doors, {
+			Name = "Leaf",
+			Size = V3(leafW, Ga.Height - 0.4, 0.8),
+			CFrame = leafCf,
+			Material = Ga.Door.Material,
+			Color = Ga.Door.Color,
+		})
 		for _, yy in { -Ga.Height * 0.32, 0, Ga.Height * 0.32 } do
-			part(doors, { Name = "Band", Size = V3(leafW - 0.4, 0.6, 1), CFrame = leafCf * CFrame.new(0, yy, 0), Material = Enum.Material.Metal, Color = Ga.Iron, Collide = false })
+			part(doors, {
+				Name = "Band",
+				Size = V3(leafW - 0.4, 0.6, 1),
+				CFrame = leafCf * CFrame.new(0, yy, 0),
+				Material = Enum.Material.Metal,
+				Color = Ga.Iron,
+				Collide = false,
+			})
 		end
 	end
 end
@@ -634,9 +752,27 @@ function VillageBuilder.BuildWallsAndGate()
 		local cf = CFrame.lookAt(mid + V3(0, top, 0), mid + V3(0, top, 0) + dir)
 		local out = if cf.RightVector:Dot(mid.Unit) > 0 then 1 else -1
 		local seg = folder(segs, "Wall")
-		part(seg, { Name = "Plinth", Size = V3(T + 3, 3, len), CFrame = cf * CFrame.new(0, 1.5, 0), Material = Wa.Plinth.Material, Color = Wa.Plinth.Color })
-		part(seg, { Name = "Body", Size = V3(T, H, len), CFrame = cf * CFrame.new(0, H / 2, 0), Material = Wa.Body.Material, Color = jitter(Wa.Body.Color, mid.X, mid.Z, 0.03) })
-		part(seg, { Name = "Cap", Size = V3(T + 1.2, 1, len), CFrame = cf * CFrame.new(0, H + 0.5, 0), Material = Wa.Cap.Material, Color = Wa.Cap.Color })
+		part(seg, {
+			Name = "Plinth",
+			Size = V3(T + 3, 3, len),
+			CFrame = cf * CFrame.new(0, 1.5, 0),
+			Material = Wa.Plinth.Material,
+			Color = Wa.Plinth.Color,
+		})
+		part(seg, {
+			Name = "Body",
+			Size = V3(T, H, len),
+			CFrame = cf * CFrame.new(0, H / 2, 0),
+			Material = Wa.Body.Material,
+			Color = jitter(Wa.Body.Color, mid.X, mid.Z, 0.03),
+		})
+		part(seg, {
+			Name = "Cap",
+			Size = V3(T + 1.2, 1, len),
+			CFrame = cf * CFrame.new(0, H + 0.5, 0),
+			Material = Wa.Cap.Material,
+			Color = Wa.Cap.Color,
+		})
 		part(seg, {
 			Name = "Merlon",
 			Size = V3(1.4, 2.6, len * 0.5),
@@ -660,7 +796,12 @@ function VillageBuilder.BuildWallsAndGate()
 		local t = rad(deg)
 		local p = ellipsePoint(t)
 		local tangent = V3(-C.u(C.Layout.Rx) * math.sin(t), 0, C.u(C.Layout.Rz) * math.cos(t)).Unit
-		buildTower(towers, CFrame.lookAt(p + V3(0, top, 0), p + V3(0, top, 0) + tangent), Wa.Towers.Size, Wa.Towers.Height)
+		buildTower(
+			towers,
+			CFrame.lookAt(p + V3(0, top, 0), p + V3(0, top, 0) + tangent),
+			Wa.Towers.Size,
+			Wa.Towers.Height
+		)
 	end
 
 	buildGate(model)
@@ -743,7 +884,12 @@ function VillageBuilder.build(opts: { lighting: boolean? }?)
 			n += 1
 		end
 	end
-	local msg = string.format("[VillageBuilder] StarterVillage собрана: %d деталей (основание %d, домов %d)", n, cells, houses)
+	local msg = string.format(
+		"[VillageBuilder] StarterVillage собрана: %d деталей (основание %d, домов %d)",
+		n,
+		cells,
+		houses
+	)
 	print(msg)
 	return msg
 end

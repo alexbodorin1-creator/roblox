@@ -115,7 +115,10 @@ function LightingTuner.apply(): string
 			end
 		elseif d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
 			local host = d.Parent
-			local pos = if host and host:IsA("BasePart") then host.Position elseif host and host:IsA("Attachment") then host.WorldPosition else nil
+			local pos = if host and host:IsA("BasePart")
+				then host.Position
+				elseif host and host:IsA("Attachment") then host.WorldPosition
+				else nil
 			if pos then
 				local lampModel = d:FindFirstAncestorWhichIsA("Model")
 				local tagged = lampModel and lampModel:GetAttribute("LampKey")
@@ -150,7 +153,10 @@ function LightingTuner.apply(): string
 				local isCharacter = model ~= nil and model:FindFirstChildOfClass("Humanoid") ~= nil
 				if d:IsA("BasePart") and not isCharacter and not d:FindFirstAncestorWhichIsA("Tool") then
 					local s = d.Size
-					if math.max(s.X, s.Y, s.Z) <= cfg.SmallDecor.MaxSize and not d:FindFirstAncestor("Blocks") then
+					if
+						math.max(s.X, s.Y, s.Z) <= cfg.SmallDecor.MaxSize
+						and not d:FindFirstAncestor("Blocks")
+					then
 						if d.CastShadow or d.CanCollide then
 							decor += 1
 						end
@@ -167,8 +173,14 @@ function LightingTuner.apply(): string
 			game:GetService("ChangeHistoryService"):SetWaypoint("LightingTuner.apply")
 		end)
 	end
-	local text = ("[Свет] плафонов добавлено %d; источников: ключевых (с тенями) %d, второстепенных (без теней, ≤%d стад, ≤%.1f) %d; мелкого декора без теней/коллизий %d")
-		:format(lamps, keyLights, cfg.Minor.MaxRange, cfg.Minor.MaxBrightness, minorLights, decor)
+	local text = ("[Свет] плафонов добавлено %d; источников: ключевых (с тенями) %d, второстепенных (без теней, ≤%d стад, ≤%.1f) %d; мелкого декора без теней/коллизий %d"):format(
+		lamps,
+		keyLights,
+		cfg.Minor.MaxRange,
+		cfg.Minor.MaxBrightness,
+		minorLights,
+		decor
+	)
 	print(text)
 	return text
 end

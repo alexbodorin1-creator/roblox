@@ -42,6 +42,7 @@ function EconomyService.add(player: Player, amount: number, _reason: string?): n
 	local before = profile.Gold
 	profile.Gold = math.clamp(before + amount, 0, Economy.MaxMoney)
 	publish(player, profile.Gold, profile.Gold - before)
+	PlayerData.saveSoon(player)
 	return profile.Gold
 end
 

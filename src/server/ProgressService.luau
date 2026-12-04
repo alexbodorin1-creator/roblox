@@ -96,6 +96,7 @@ function ProgressService.addXp(player: Player, amount: number)
 	if state.leveledUp then
 		StatsService.recalculate(player)
 	end
+	PlayerData.saveSoon(player)
 
 	return state
 end

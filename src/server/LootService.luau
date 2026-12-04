@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local InventoryService = require(script.Parent.InventoryService)
 local EconomyService = require(script.Parent.EconomyService)
 local ProgressService = require(script.Parent.ProgressService)
+local PartyService = require(script.Parent.PartyService)
 
 local LootService = {}
 
@@ -117,7 +118,8 @@ function LootService.grantKill(player: Player, enemyId: string)
 
 	local xp = 0
 	if lootTable.Xp then
-		xp = math.random(lootTable.Xp.Min, lootTable.Xp.Max)
+		local _, xpMultiplier = PartyService.getKillMultipliers(player)
+		xp = math.floor(math.random(lootTable.Xp.Min, lootTable.Xp.Max) * xpMultiplier + 0.5)
 	end
 
 	local progress = if xp > 0 then ProgressService.addXp(player, xp) else nil

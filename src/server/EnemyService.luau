@@ -26,6 +26,7 @@ local SessionService = require(script.Parent.SessionService)
 local PvpService = require(script.Parent.PvpService)
 local EconomyService = require(script.Parent.EconomyService)
 local LootService = require(script.Parent.LootService)
+local PartyService = require(script.Parent.PartyService)
 
 local AI_TICK = 0.1
 local ATTACK_RANGE_TOLERANCE = 1
@@ -212,7 +213,9 @@ local function rewardContributors(enemy)
 	for player, entry in enemy.threat do
 		if player.Parent and entry.damage > 0 then
 			if reward > 0 then
-				EconomyService.add(player, reward, "kill:" .. enemy.config.Id)
+				local moneyMultiplier = PartyService.getKillMultipliers(player)
+				local amount = math.floor(reward * moneyMultiplier + 0.5)
+				EconomyService.add(player, amount, "kill:" .. enemy.config.Id)
 			end
 
 			-- Каждый участник роллит добычу сам; ошибка лута не должна ломать респавн моба.

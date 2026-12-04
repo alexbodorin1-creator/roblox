@@ -23,11 +23,17 @@ Remotes.Names = {
 	LootDropped = "LootDropped", -- S→C: (payload) добыча за убийство моба
 	CombatEvent = "CombatEvent", -- S→C: (event: Types.CombatEvent) события боя
 	CombatStats = "CombatStats", -- S→C: (stats: Types.CombatStats) HP/Stamina/состояние
+
+	-- Партия
+	PartyChanged = "PartyChanged", -- S→C: (state) состав, лидер, бонусы, режим дележа
+	PartyInvite = "PartyInvite", -- S→C: (payload) {inviterName, partySize} или {clear = true}
+	PartyNotice = "PartyNotice", -- S→C: (payload) {ok, text} короткое уведомление
 }
 
 -- RemoteFunction (запрос → ответ).
 Remotes.FunctionNames = {
 	ShopRequest = "ShopRequest", -- C→S: (action: string, args: table?) → { ok, code, message, state }
+	PartyRequest = "PartyRequest", -- C→S: (action: string, args: table?) → { ok, message? }
 }
 
 -- Реплицируемые атрибуты боевого состояния на модели персонажа (сервер пишет, все клиенты читают).

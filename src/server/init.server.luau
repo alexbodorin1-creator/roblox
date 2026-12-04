@@ -17,6 +17,7 @@ local EconomyService = require(script.EconomyService)
 local EnemyService = require(script.EnemyService)
 local CombatService = require(script.CombatService)
 local ShopService = require(script.ShopService)
+local PartyService = require(script.PartyService)
 local ConfigValidator = require(script.ConfigValidator)
 
 -- Все ремоуты создаются до того, как клиенты начнут их ждать.
@@ -57,6 +58,7 @@ require(ReplicatedStorage.Shared.Util.VisualsApplier).init()
 
 PlayerService.init()
 CharacterService.init()
+PartyService.init()
 ProgressService.init()
 SessionService.init()
 PvpService.init()

@@ -54,4 +54,31 @@ export type CombatEvent = {
 	pending: boolean?, -- PvpChanged: включение ждёт задержку
 }
 
+export type PartyMember = {
+	userId: number,
+	name: string,
+}
+
+export type PartyState = {
+	inParty: boolean,
+	leaderUserId: number?,
+	size: number,
+	members: { PartyMember },
+	bossSplitMode: string?, -- "Equal" | "Damage"
+	moneyBonus: number, -- множитель к деньгам (1 = без бонуса)
+	xpBonus: number, -- множитель к опыту
+	bonusMembers: number, -- сколько участников дают бонус сверх лидера
+}
+
+export type PartyInvite = {
+	inviterName: string,
+	partySize: number,
+	expiresAt: number,
+}
+
+export type PartyNotice = {
+	ok: boolean,
+	text: string,
+}
+
 return {}

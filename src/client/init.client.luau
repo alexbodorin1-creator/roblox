@@ -16,6 +16,7 @@ local InputController = require(script.InputController)
 local VFXController = require(script.VFXController)
 local HUDController = require(script.HUDController)
 local ShopController = require(script.ShopController)
+local PartyController = require(script.PartyController)
 
 CombatClient.init()
 CameraController.init(CombatClient)
@@ -25,6 +26,7 @@ HUDController.init(CombatClient, CameraController)
 VFXController.init(CombatClient, CameraController)
 InputController.init(CombatClient, CameraController)
 ShopController.init(CombatClient, CameraController)
+PartyController.init()
 
 -- Цикл суток (Config/DayNight): отдельным потоком, ждёт мир и не задерживает бой/HUD.
 task.spawn(function()
@@ -57,5 +59,5 @@ Remotes.get(Remotes.Names.InventoryChanged).OnClientEvent:Connect(function(items
 end)
 
 print(
-	"[Башня] клиент запущен: ЛКМ — комбо, ПКМ — блок/парирование, Q — рывок, Shift — бег, Alt — Shift-Lock, P — PvP, E у лавки — магазин, B — сумка, H — зелье"
+	"[Башня] клиент запущен: ЛКМ — комбо, ПКМ — блок/парирование, Q — рывок, Shift — бег, Alt — Shift-Lock, P — PvP, E у лавки — магазин, B — сумка, H — зелье, T — партия, Y/N — приглашение, O — дележ босса, G — выйти из партии"
 )

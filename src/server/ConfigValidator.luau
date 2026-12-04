@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local Enemies = require(Config:WaitForChild("Enemies"))
 local Loot = require(Config:WaitForChild("Loot"))
+local Party = require(Config:WaitForChild("Party"))
 local Progression = require(Config:WaitForChild("Progression"))
 local Shop = require(Config:WaitForChild("Shop"))
 local Weapons = require(Config:WaitForChild("Weapons"))
@@ -256,6 +257,17 @@ function ConfigValidator.run()
 	check(Progression.BaseXpForLevel > 0, "error", "Progression.BaseXpForLevel <= 0")
 	check(Progression.XpGrowthPerLevel >= 0, "error", "Progression.XpGrowthPerLevel < 0")
 	check(Progression.MaxTotalXp > 0, "error", "Progression.MaxTotalXp <= 0")
+
+	check(Party.MaxSize >= 2, "error", "Party.MaxSize < 2")
+	check(Party.MoneyBonusPerMember >= 0, "error", "Party.MoneyBonusPerMember < 0")
+	check(Party.XpBonusPerMember >= 0, "error", "Party.XpBonusPerMember < 0")
+	check(Party.InviteDistance > 0, "error", "Party.InviteDistance <= 0")
+	check(Party.InviteLifetime > 0, "error", "Party.InviteLifetime <= 0")
+	check(
+		Party.BossSplitModes[Party.DefaultBossSplit] ~= nil,
+		"error",
+		"Party.DefaultBossSplit неизвестен"
+	)
 
 	local errors = 0
 	for _, issue in issues do

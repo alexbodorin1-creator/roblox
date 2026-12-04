@@ -41,6 +41,9 @@ for _, player in Players:GetPlayers() do
 	disableMouseLock(player)
 end
 
+-- Объекты Animation (ReplicatedStorage.Animations) из AnimationsConfig — до появления персонажей.
+require(ReplicatedStorage.Shared.Util.AnimationLibrary).build()
+
 -- Палитра/материалы сцены (Config/Materials). Ошибка здесь не должна валить сервер.
 local okMaterials, materialsErr = pcall(function()
 	require(ReplicatedStorage.Shared.Util.MaterialApplier).init()

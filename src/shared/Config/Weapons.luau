@@ -79,6 +79,12 @@ export type SwordLook = {
 	GlowColor: Color3?,
 	Glow2Color: Color3?, -- цвет второй неоновой детали Glow2 (по умолчанию фиолетовый)
 	Vfx: SwordVfx?, -- без поля — стандартный след, без бликов и искр
+	-- Масштаб 3D-модели (1 — как в ассете). Хитбокс и эффекты считаются по уже увеличенной модели.
+	Scale: number?,
+	-- Двуручный хват: левая кисть держит рукоять (IKControl "TwoHandIK" у Humanoid, ставит SwordBuilder).
+	-- LeftHandZ — где левая кисть на рукояти: доля от правой кисти к навершию в единицах модели (до масштаба).
+	TwoHanded: boolean?,
+	LeftHandZ: number?,
 }
 
 export type Weapon = {
@@ -86,7 +92,9 @@ export type Weapon = {
 	DisplayName: string,
 	Description: string,
 	Tier: number,
-	Type: "OneHandedSword",
+	Type: "OneHandedSword" | "TwoHandedSword",
+	-- Класс стойки (AnimationsConfig.WeaponSets): своя поза ожидания поверх наборов по Type.
+	Stance: ("Katana" | "Rapier" | "Scythe")?,
 	Range: number,
 	HitAngle: number, -- полный угол конуса удара, градусы
 	MaxTargets: number,
@@ -183,6 +191,11 @@ Weapons.Vfx = {
 	} :: SwordVfx,
 }
 
+-- Хват 3D-моделей «ребром»: клинок поворачивается на 90° вокруг своей оси, лезвие смотрит вниз
+-- (у катан обух сверху), гарда стоит вертикально, как у меча-заглушки из Part.
+-- Без него шаблон (SwordBuilder: ось X — длинная ось гарды) держится плашмя.
+local EDGE_DOWN_GRIP = { Rotation = Vector3.new(0, 0, 90) }
+
 Weapons.DefaultId = "BasicSword"
 
 local list: { [string]: Weapon } = {
@@ -209,6 +222,7 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(205, 210, 220),
 			GuardColor = Color3.fromRGB(60, 60, 70),
 			ModelAssetId = 93247742541557,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 		},
 	},
@@ -235,6 +249,7 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(205, 212, 222),
 			GuardColor = Color3.fromRGB(110, 106, 102),
 			ModelAssetId = 102535540020047,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 		},
 	},
@@ -245,6 +260,7 @@ local list: { [string]: Weapon } = {
 		Description = "Изогнутый клинок с плетёной рукоятью. Достаёт дальше, удары размереннее.",
 		Tier = 1,
 		Type = "OneHandedSword",
+		Stance = "Katana",
 		Range = 8,
 		HitAngle = 100,
 		MaxTargets = 3,
@@ -261,6 +277,7 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(214, 220, 230),
 			GuardColor = Color3.fromRGB(92, 100, 112),
 			ModelAssetId = 125997430312929,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 		},
 	},
@@ -286,6 +303,7 @@ local list: { [string]: Weapon } = {
 			GuardColor = Color3.fromRGB(96, 98, 110),
 			GripColor = Color3.fromRGB(46, 34, 28),
 			ModelAssetId = 100392501130659, -- assets/models/sword_steel/sword_steel.fbx
+			Grip = EDGE_DOWN_GRIP,
 		},
 	},
 	-- Tier 2 (Rare): модели blender_scripts/{twin_fang,greatsword_gilded,rapier_swept}.py, деталь Glow — неон.
@@ -312,6 +330,7 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(200, 208, 220),
 			GuardColor = Color3.fromRGB(200, 160, 70),
 			ModelAssetId = 127105008880567,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 			GlowColor = Color3.fromRGB(255, 196, 60),
 		},
@@ -321,7 +340,7 @@ local list: { [string]: Weapon } = {
 		DisplayName = "Золочёный двуручник",
 		Description = "Широкий клинок со светящейся филигранью. Медленный, но бьёт широко, до 4 целей, и ломает стойку.",
 		Tier = 2,
-		Type = "OneHandedSword", -- двуручный тип из лора ещё не сделан
+		Type = "TwoHandedSword",
 		Range = 9,
 		HitAngle = 130,
 		MaxTargets = 4,
@@ -338,8 +357,11 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(222, 228, 236),
 			GuardColor = Color3.fromRGB(170, 120, 60),
 			ModelAssetId = 114886079601669,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 			GlowColor = Color3.fromRGB(255, 200, 70),
+			Scale = 1.45,
+			TwoHanded = true,
 		},
 	},
 	SweptRapier = {
@@ -348,6 +370,7 @@ local list: { [string]: Weapon } = {
 		Description = "Длинный дуэльный клинок, у основания потрескивают молнии. Дальний узкий укол, быстрое восстановление.",
 		Tier = 2,
 		Type = "OneHandedSword",
+		Stance = "Rapier",
 		Range = 9.5,
 		HitAngle = 70,
 		MaxTargets = 2,
@@ -364,6 +387,7 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(222, 228, 236),
 			GuardColor = Color3.fromRGB(200, 160, 70),
 			ModelAssetId = 134791020005063,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 			GlowColor = Color3.fromRGB(255, 220, 40),
 			Vfx = Weapons.Vfx.Rapier,
@@ -433,6 +457,7 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(40, 36, 40),
 			GuardColor = Color3.fromRGB(120, 30, 24),
 			ModelAssetId = 109390635517068,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 			GlowColor = Color3.fromRGB(255, 45, 30),
 			Vfx = Weapons.Vfx.Flame,
@@ -444,6 +469,7 @@ local list: { [string]: Weapon } = {
 		Description = "Розовая неоновая кромка и фиолетовые молнии по всему клинку. Быстрые точные удары.",
 		Tier = 4,
 		Type = "OneHandedSword",
+		Stance = "Katana",
 		Range = 8.5,
 		HitAngle = 105,
 		MaxTargets = 3,
@@ -460,6 +486,7 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(40, 40, 48),
 			GuardColor = Color3.fromRGB(90, 50, 130),
 			ModelAssetId = 126829853386900,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 			GlowColor = Color3.fromRGB(255, 60, 200),
 			Glow2Color = Color3.fromRGB(175, 90, 255),
@@ -471,7 +498,7 @@ local list: { [string]: Weapon } = {
 		DisplayName = "Двуручник Бездны",
 		Description = "Массивный клинок с шипами и фиолетовыми рунами. Медленный, но бьёт до 5 целей и крушит стойку.",
 		Tier = 4,
-		Type = "OneHandedSword", -- двуручный тип из лора ещё не сделан
+		Type = "TwoHandedSword",
 		Range = 9.5,
 		HitAngle = 135,
 		MaxTargets = 5,
@@ -488,8 +515,11 @@ local list: { [string]: Weapon } = {
 			BladeColor = Color3.fromRGB(30, 28, 40),
 			GuardColor = Color3.fromRGB(60, 40, 90),
 			ModelAssetId = 138970261552234,
+			Grip = EDGE_DOWN_GRIP,
 			UsePalette = true,
 			GlowColor = Color3.fromRGB(178, 92, 255),
+			Scale = 1.45,
+			TwoHanded = true,
 			Vfx = Weapons.Vfx.Abyss,
 		},
 	},
@@ -498,7 +528,8 @@ local list: { [string]: Weapon } = {
 		DisplayName = "Грозовая коса",
 		Description = "Литая броня с шипами и голубые неоновые лезвия, по серпу бегут молнии. Самый широкий замах.",
 		Tier = 4,
-		Type = "OneHandedSword", -- отдельного типа «коса» нет: общие анимации
+		Type = "OneHandedSword", -- отдельного типа «коса» нет: удары общие, стойка своя
+		Stance = "Scythe",
 		Range = 10.5,
 		HitAngle = 150,
 		MaxTargets = 5,

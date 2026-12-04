@@ -59,6 +59,7 @@ local blockHeld = false
 local lastBlockSendAt = 0
 local sprintHeld = false
 local sprintActive = false -- локальное предсказание; сервер решает сам и тратит стамину
+local comboGate: (() -> boolean)? = nil -- открыт ли буфер следующего удара (маркер ComboWindow)
 
 local function now(): number
 	return os.clock()
@@ -108,7 +109,7 @@ end
 local function computeAim(root: BasePart): Vector3
 	local camera = Workspace.CurrentCamera
 	local camLook = Hitbox.flatUnit(camera.CFrame.LookVector) or root.CFrame.LookVector
-	local range = CombatClient.weapon.Range + AUTO_AIM_EXTRA_RANGE
+	local range = Hitbox.weaponRange(CombatClient.weapon) + AUTO_AIM_EXTRA_RANGE
 
 	local best, bestDistance = nil, math.huge
 	for _, model in CollectionService:GetTagged(Enemies.Tag) do
@@ -165,6 +166,11 @@ local function performAttack(): boolean
 	return true
 end
 
+-- AnimationController сообщает, открыто ли окно комбо (маркер ComboWindow в ассетном ударе).
+function CombatClient.setComboGate(gate: () -> boolean)
+	comboGate = gate
+end
+
 function CombatClient.requestAttack()
 	if not getCharacter() then
 		return
@@ -173,8 +179,11 @@ function CombatClient.requestAttack()
 		return
 	end
 	if now() < nextAttackAt then
-		-- Запоминаем клик: исполнится, когда КД закончится.
-		bufferedAttackUntil = nextAttackAt + ATTACK_BUFFER
+		-- Запоминаем клик: исполнится, когда КД закончится. Клики до маркера ComboWindow
+		-- в треке удара игнорируются — защита от спама (без маркера буфер открыт весь удар).
+		if comboGate == nil or comboGate() then
+			bufferedAttackUntil = nextAttackAt + ATTACK_BUFFER
+		end
 		return
 	end
 	bufferedAttackUntil = 0

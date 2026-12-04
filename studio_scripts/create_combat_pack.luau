@@ -93,34 +93,15 @@ local BLOCK = {
 	RHip = { -6, 0, 8 },
 	RKnee = { -42 },
 }
-table.insert(CLIPS, {
-	name = "Block_Idle",
-	priority = P.Action2,
-	loop = true,
-	base = BLOCK,
-	keys = {
-		{ t = 0, name = "Guard0", blade = { -0.5, 0.8, -0.3 } },
-		{
-			t = 0.8,
-			name = "GuardBreath",
-			blade = { -0.52, 0.78, -0.32 },
-			pose = {
-				Waist = { -6, 11, 0 },
-				RShoulder = { 52, 30, 30 },
-				LShoulder = { 92, -30, -30 },
-				LKnee = { -53 },
-				RKnee = { -45 },
-			},
-		},
-		{ t = 1.6, name = "Guard1", copy = 1 },
-	},
-})
+-- Block_Idle перенесён в studio_scripts/create_stance_pack.luau (единый стандарт стоек и блоков).
 
 -- 1. Sword_Slash2 — обратная диагональ (1.1 с): замах к левому плечу с задержкой → рез вниз-вправо → дожим → возврат.
 table.insert(CLIPS, {
 	name = "Sword_Slash2",
 	priority = P.Action,
 	base = IDLE,
+	-- окно удара = рез и дожим; с конца дожима клик уходит в следующий удар комбо
+	markers = { { "HitStart", 0.34 }, { "HitEnd", 0.66 }, { "ComboWindow", 0.66 } },
 	keys = {
 		{ t = 0, name = "Ready", blade = IDLE_BLADE, style = E.Cubic, dir = D.Out },
 		{
@@ -185,6 +166,8 @@ table.insert(CLIPS, {
 	name = "Sword_Slash3",
 	priority = P.Action,
 	base = IDLE,
+	-- финишер: после него комбо начинается заново, ComboWindow не нужен
+	markers = { { "HitStart", 0.36 }, { "HitEnd", 0.56 } },
 	keys = {
 		{ t = 0, name = "Ready", blade = IDLE_BLADE, style = E.Cubic, dir = D.Out },
 		{ t = 0.24, name = "Raise", style = E.Cubic, dir = D.InOut, pose = RAISED, hand = { 0.6, 2.15, 0.35 }, blade = { 0.05, 0.97, 0.2 } },

@@ -117,5 +117,45 @@ for _, k in KEYS do
 	kf.Parent = kfs
 end
 
+-- Маркеры (Animation Events): окно удара и окно комбо. KeyframeMarker живёт в Keyframe с этим временем;
+-- если ключа нет — отдельный Keyframe без поз.
+local MARKERS = { { "HitStart", 0.20 }, { "HitEnd", 0.45 }, { "ComboWindow", 0.45 } }
+for _, m in MARKERS do
+	local target: Keyframe? = nil
+	for _, kf in kfs:GetKeyframes() do
+		if math.abs((kf :: Keyframe).Time - m[2] :: number) < 1e-3 then
+			target = kf :: Keyframe
+		end
+	end
+	if not target then
+		local kf = Instance.new("Keyframe")
+		kf.Name = "Event_" .. (m[1] :: string)
+		kf.Time = m[2] :: number
+		kf.Parent = kfs
+		target = kf
+	end
+	local mk = Instance.new("KeyframeMarker")
+	mk.Name = m[1] :: string
+	mk.Parent = target
+end
+
 kfs.Parent = folder
+
+-- Копия для Animation Editor: ServerStorage.RBX_ANIMSAVES.Rig (… → Load).
+local saves = ServerStorage:FindFirstChild("RBX_ANIMSAVES") or Instance.new("Model")
+saves.Name = "RBX_ANIMSAVES"
+saves.Parent = ServerStorage
+local rigSaves = saves:FindFirstChild("Rig") or Instance.new("ObjectValue")
+rigSaves.Name = "Rig"
+if rigSaves:IsA("ObjectValue") then
+	rigSaves.Value = workspace:FindFirstChild("Rig")
+end
+rigSaves.Parent = saves
+local oldSave = rigSaves:FindFirstChild("Sword_Slash1")
+if oldSave then
+	oldSave:Destroy()
+end
+kfs:Clone().Parent = rigSaves
+
 print("Sword_Slash1 создан:", kfs:GetFullName())
+return kfs -- чтобы файл можно было и require'ить как ModuleScript

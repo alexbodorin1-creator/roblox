@@ -41,7 +41,6 @@ Shop.ShopIdAttribute = "ShopId"
 Shop.PromptName = "ShopPrompt"
 Shop.PromptAction = "Открыть лавку" -- текст ProximityPrompt ([E] / тап)
 Shop.MerchantTag = "ShopMerchant" -- тег на модели NPC-торговца: idle-анимация и взгляд на игрока (ShopService)
-Shop.MerchantLookDistance = 18 -- торговец поворачивает голову к ближайшему игроку в этом радиусе
 Shop.PromptDistance = 10 -- MaxActivationDistance подсказки
 Shop.MaxDistance = 16 -- сервер: покупка только в этом радиусе от якоря
 Shop.CloseDistance = 20 -- клиент: окно закрывается, если отойти дальше

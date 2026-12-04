@@ -46,6 +46,35 @@ function Hitbox.inCone(
 	return offset.Unit:Dot(dir) >= cosHalf
 end
 
+-- Дальность удара оружием: вынос руки + реальная длина оружия по модели + радиус тела цели
+-- (Combat.Reach). Если модель ещё не загружена — weapon.Range из конфига.
+local rangeCache: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+function Hitbox.weaponRange(weapon: any): number
+	local cached = rangeCache[weapon]
+	if cached then
+		return cached
+	end
+	local Combat = require(script.Parent.Parent:WaitForChild("Config"):WaitForChild("Combat")) :: any
+	local SwordBuilder = require(script.Parent:WaitForChild("SwordBuilder")) :: any
+	local reach = SwordBuilder.reach(weapon.Look)
+	if not reach then
+		return weapon.Range
+	end
+	local range = Combat.Reach.Arm + reach + Combat.Reach.TargetRadius
+	rangeCache[weapon] = range
+	return range
+end
+
+-- Точка контакта для VFX попадания: край тела цели со стороны атакующего (а не её центр).
+function Hitbox.contactPoint(origin: Vector3, target: Vector3, targetRadius: number): Vector3
+	local dir = Hitbox.flatUnit(origin - target)
+	if not dir then
+		return target
+	end
+	return target + dir * targetRadius
+end
+
 -- Угол между двумя горизонтальными направлениями, градусы.
 function Hitbox.angleBetween(a: Vector3, b: Vector3): number
 	local ua, ub = Hitbox.flatUnit(a), Hitbox.flatUnit(b)

@@ -35,10 +35,17 @@ local MESH_PARTS = { "Blade", "Guard", "Grip", "Pommel", "Glow", "Glow2" }
 local DEFAULT_GLOW2 = Color3.fromRGB(170, 90, 255)
 local DEFAULT_GLOW = Color3.fromRGB(255, 200, 60)
 
+-- Масштаб 3D-модели оружия (look.Scale, по умолчанию 1).
+local function scaleOf(look: any?): number
+	local s = look and look.Scale
+	return if type(s) == "number" and s > 0 then s else 1
+end
+
 local bladeSpan, applyTrailVfx, tipGlint, baseLightning, bladeFire, lightningEmitter, guardTip, guardArc, sparkEmitter -- определены ниже, используются в equip
 
 local templates: { [number]: Model | false } = {} -- false — загрузка не удалась
 local loading: { [number]: boolean } = {}
+local warnedNoFolder = false
 
 local function findHand(character: Model): BasePart?
 	return character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
@@ -67,8 +74,19 @@ end
 -- Ассет → шаблон, у которого детали лежат в системе «хвата»:
 -- начало координат — центр Grip, клинок по −Z, гарда поперёк по X.
 -- Ориентация вычисляется по самим деталям, поэтому не зависит от осей FBX-импорта.
+local LOAD_ATTEMPTS = 3 -- LoadAsset на живом сервере иногда падает (троттлинг при 10+ загрузках разом)
+
 local function buildTemplate(assetId: number): Model?
-	local ok, container = pcall(InsertService.LoadAsset, InsertService, assetId)
+	local ok, container
+	for attempt = 1, LOAD_ATTEMPTS do
+		ok, container = pcall(InsertService.LoadAsset, InsertService, assetId)
+		if ok and container then
+			break
+		end
+		if attempt < LOAD_ATTEMPTS then
+			task.wait(attempt * 2)
+		end
+	end
 	if not ok or not container then
 		warn(
 			("[SwordBuilder] не удалось загрузить модель %d: %s"):format(
@@ -139,6 +157,9 @@ local function buildTemplate(assetId: number): Model?
 	return template
 end
 
+-- Для studio_scripts/bake_weapon_models.luau: собрать шаблон в Studio и сохранить его в плейсе.
+SwordBuilder.buildTemplate = buildTemplate
+
 local function modelFolder(create: boolean): Folder?
 	local folder = ReplicatedStorage:FindFirstChild(SwordBuilder.ModelFolderName)
 	if not folder and create then
@@ -157,12 +178,26 @@ function SwordBuilder.getTemplate(assetId: number): Model?
 		return cached or nil
 	end
 
+	-- Готовый шаблон, сохранённый в плейсе (studio_scripts/bake_weapon_models.luau), — главный путь:
+	-- не зависит от прав InsertService и сети, одинаков у сервера и всех клиентов.
+	local folder = modelFolder(false)
+	local baked = folder and folder:FindFirstChild(tostring(assetId))
+	if baked and baked:IsA("Model") then
+		if RunService:IsServer() then
+			templates[assetId] = baked
+		end
+		return baked
+	end
 	if not RunService:IsServer() then
-		local folder = modelFolder(false)
-		local template = folder and folder:FindFirstChild(tostring(assetId))
-		return if template and template:IsA("Model") then template else nil
+		return nil
 	end
 
+	if not folder and not warnedNoFolder then
+		warnedNoFolder = true
+		warn("[SwordBuilder] в плейсе нет ReplicatedStorage." .. SwordBuilder.ModelFolderName
+			.. ": открыта старая копия плейса (или rojo build). Откройте актуальную версию из Roblox"
+			.. " либо запустите studio_scripts/bake_weapon_models.luau и сохраните плейс.")
+	end
 	if loading[assetId] then
 		while loading[assetId] do
 			task.wait()
@@ -179,6 +214,35 @@ function SwordBuilder.getTemplate(assetId: number): Model?
 	return template
 end
 
+-- Длина оружия от кисти до самой дальней точки (острие клинка, конец серпа) в стадах.
+-- 3D-модель — по запечённому шаблону (детали в системе хвата, начало координат = кисть),
+-- иначе — меч из Part (корень 3.6 по Z, кисть на GRIP_Z от его центра). nil — шаблона ещё нет.
+function SwordBuilder.reach(look: any?): number?
+	local id = look and look.ModelAssetId
+	if type(id) ~= "number" or id <= 0 then
+		return GRIP_Z + 1.8
+	end
+	local template = SwordBuilder.getTemplate(id)
+	if not template then
+		return nil
+	end
+	local best = 0
+	local scale = scaleOf(look)
+	for _, part in template:GetChildren() do
+		if part:IsA("BasePart") then
+			local h = part.Size / 2
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						best = math.max(best, part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)).Magnitude)
+					end
+				end
+			end
+		end
+	end
+	return best * scale
+end
+
 -- Заранее загрузить модели (сервер, при старте), чтобы первое экипирование не ждало сеть.
 function SwordBuilder.preload(looks: { any })
 	for _, look in looks do
@@ -191,6 +255,7 @@ end
 
 local function attachMesh(blade: BasePart, template: Model, look: any)
 	local gripFrame = CFrame.new(0, 0, GRIP_Z)
+	local scale = scaleOf(look)
 	for _, src in template:GetChildren() do
 		if src:IsA("BasePart") then
 			local part = src:Clone()
@@ -224,7 +289,13 @@ local function attachMesh(blade: BasePart, template: Model, look: any)
 				part.Material = Enum.Material.Metal
 				part.Color = look.GuardColor
 			end
-			part.CFrame = blade.CFrame * gripFrame * src.CFrame
+			local local_ = src.CFrame
+			if scale ~= 1 then
+				-- Масштаб вокруг кисти (начало координат шаблона): размер и смещение детали.
+				part.Size = src.Size * scale
+				local_ = CFrame.new(local_.Position * scale) * local_.Rotation
+			end
+			part.CFrame = blade.CFrame * gripFrame * local_
 			local weld = Instance.new("WeldConstraint")
 			weld.Part0 = blade
 			weld.Part1 = part
@@ -234,21 +305,30 @@ local function attachMesh(blade: BasePart, template: Model, look: any)
 	end
 end
 
--- Концы клинка в системе корня меча (клинок по −Z): основание у гарды и острие.
-function bladeSpan(part: BasePart): (number, number)
+-- Углы bbox детали в системе корня меча (root). Меч сразу ставится в руку, поэтому мировые
+-- координаты деталей ≠ координаты корня — всё считаем относительно root.
+local function cornersIn(root: BasePart, part: BasePart): { Vector3 }
 	local h = part.Size / 2
-	local minZ, maxZ = math.huge, -math.huge
+	local out = {}
 	for _, sx in { -1, 1 } do
 		for _, sy in { -1, 1 } do
 			for _, sz in { -1, 1 } do
-				local z = part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)).Z
-				minZ, maxZ = math.min(minZ, z), math.max(maxZ, z)
+				table.insert(out, root.CFrame:PointToObjectSpace(part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz))))
 			end
 		end
 	end
-	-- корень стоит в начале координат, поэтому «мировые» Z = Z в системе корня
+	return out
+end
+
+-- Концы клинка в системе корня меча (клинок по −Z): основание у гарды и острие.
+function bladeSpan(root: BasePart, part: BasePart): (number, number)
+	local minZ, maxZ = math.huge, -math.huge
+	for _, p in cornersIn(root, part) do
+		minZ, maxZ = math.min(minZ, p.Z), math.max(maxZ, p.Z)
+	end
 	return maxZ, minZ + 0.05
 end
+
 
 -- Параметры следа из Look.Vfx: короче жизнь, сужение к хвосту, мягкое затухание, умеренное свечение.
 function applyTrailVfx(trail: Trail, vfx)
@@ -306,20 +386,14 @@ end
 
 -- Острие серпа косы (деталь Guard) в системе корня меча: дальний от оси угол bbox по поперечной оси,
 -- со стороны, куда смещена сама деталь, и ниже по клинку (серп загибается к рукояти).
-function guardTip(part: BasePart): Vector3
-	local h = part.Size / 2
-	local center = part.Position
+function guardTip(root: BasePart, part: BasePart): Vector3
+	local center = root.CFrame:PointToObjectSpace(part.Position)
 	local sideSign = if center.X >= 0 then 1 else -1
 	local best, bestScore = center, -math.huge
-	for _, sx in { -1, 1 } do
-		for _, sy in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				local p = part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz))
-				local score = p.X * sideSign + p.Z * 0.35
-				if score > bestScore then
-					best, bestScore = p, score
-				end
-			end
+	for _, p in cornersIn(root, part) do
+		local score = p.X * sideSign + p.Z * 0.35
+		if score > bestScore then
+			best, bestScore = p, score
 		end
 	end
 	return Vector3.new(best.X, 0, best.Z)
@@ -327,17 +401,11 @@ end
 
 -- Точки вдоль серпа косы (корневая система меча): квадратичная кривая от верха древка (0, 0, headZ)
 -- через вершину дуги серпа (верх bbox детали Guard) к острию (guardTip). Внутренние точки, без концов.
-function guardArc(part: BasePart, headZ: number, n: number): { Vector3 }
-	local tip = guardTip(part)
-	local h = part.Size / 2
+function guardArc(root: BasePart, part: BasePart, headZ: number, n: number): { Vector3 }
+	local tip = guardTip(root, part)
 	local minZ = math.huge
-	for _, sx in { -1, 1 } do
-		for _, sy in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				minZ =
-					math.min(minZ, part.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)).Z)
-			end
-		end
+	for _, p in cornersIn(root, part) do
+		minZ = math.min(minZ, p.Z)
 	end
 	local head = Vector3.new(0, 0, headZ)
 	local apex = Vector3.new(tip.X * 0.45, 0, minZ + 0.25) -- чуть ниже обуха — на неоновом лезвии
@@ -479,11 +547,45 @@ function SwordBuilder.gripFrame(look: any?): CFrame
 	return cf
 end
 
+local TWO_HAND_IK = "TwoHandIK"
+
+-- Двуручный хват: левая кисть тянется к точке на рукояти (штатный IKControl Roblox, работает
+-- поверх любых анимаций у всех клиентов). Скрипты суставы не трогают.
+local function setTwoHanded(character: Model, blade: BasePart?, look: any?)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local old = humanoid and humanoid:FindFirstChild(TWO_HAND_IK)
+	if old then
+		old:Destroy()
+	end
+	if not (humanoid and blade and look and look.TwoHanded) then
+		return
+	end
+	local upperArm = character:FindFirstChild("LeftUpperArm")
+	local leftHand = character:FindFirstChild("LeftHand")
+	if not (upperArm and leftHand) then
+		return -- R6/блочный риг: двуручного хвата нет
+	end
+	-- Точка на рукояти ближе к навершию (+Z в системе хвата), с учётом масштаба модели.
+	local att = Instance.new("Attachment")
+	att.Name = "LeftGripAtt"
+	att.Position = Vector3.new(0, 0, GRIP_Z + (look.LeftHandZ or 0.5) * scaleOf(look))
+	att.Parent = blade
+	local ik = Instance.new("IKControl")
+	ik.Name = TWO_HAND_IK
+	ik.Type = Enum.IKControlType.Position
+	ik.ChainRoot = upperArm
+	ik.EndEffector = leftHand
+	ik.Target = att
+	ik.Weight = 1
+	ik.Parent = humanoid
+end
+
 function SwordBuilder.equip(character: Model, trailColor: Color3, look: any?): BasePart?
 	local existing = character:FindFirstChild(SwordBuilder.SwordName)
 	if existing then
 		existing:Destroy()
 	end
+	setTwoHanded(character, nil, nil)
 
 	local hand = findHand(character)
 	if not hand then
@@ -509,7 +611,16 @@ function SwordBuilder.equip(character: Model, trailColor: Color3, look: any?): B
 	blade.Material = (look and look.BladeMaterial) or Enum.Material.Metal
 	blade.Color = (look and look.BladeColor) or Color3.fromRGB(205, 210, 220)
 	setCosmetic(blade)
-	blade.CFrame = CFrame.new()
+
+	-- Клинок вытянут вперёд от кисти; R6-рука длиннее, поэтому смещение ниже.
+	-- C0 = pivot (кисть) * поворот анимации * gripBlade (свой хват оружия + вынос корня на GRIP_Z).
+	-- Свой хват (look.Grip) вращает оружие вокруг точки хвата, анимации кисти остаются в осях руки.
+	local pivot = if hand.Name == "RightHand" then CFrame.new(0, -0.15, 0) else CFrame.new(0, -1, 0)
+	local gripBlade = SwordBuilder.gripFrame(look) * CFrame.new(0, 0, -GRIP_Z)
+	local gripOffset = pivot * gripBlade
+	-- Сразу ставим меч в руку, а не в (0, 0, 0): при StreamingEnabled сервер решает, кому
+	-- реплицировать детали, по их позиции — меч в начале координат не доходил до других игроков.
+	blade.CFrame = hand.CFrame * gripOffset
 
 	if template then
 		-- Корень остаётся носителем сварки и следа, видна только меш-модель.
@@ -525,19 +636,13 @@ function SwordBuilder.equip(character: Model, trailColor: Color3, look: any?): B
 		setCosmetic(guard)
 
 		local guardWeld = Instance.new("WeldConstraint")
-		guard.CFrame = CFrame.new(0, 0, 1.6)
+		guard.CFrame = blade.CFrame * CFrame.new(0, 0, 1.6)
 		guardWeld.Part0 = blade
 		guardWeld.Part1 = guard
 		guardWeld.Parent = blade
 		guard.Parent = blade
 	end
 
-	-- Клинок вытянут вперёд от кисти; R6-рука длиннее, поэтому смещение ниже.
-	-- C0 = pivot (кисть) * поворот анимации * gripBlade (свой хват оружия + вынос корня на GRIP_Z).
-	-- Свой хват (look.Grip) вращает оружие вокруг точки хвата, анимации кисти остаются в осях руки.
-	local pivot = if hand.Name == "RightHand" then CFrame.new(0, -0.15, 0) else CFrame.new(0, -1, 0)
-	local gripBlade = SwordBuilder.gripFrame(look) * CFrame.new(0, 0, -GRIP_Z)
-	local gripOffset = pivot * gripBlade
 	local grip = Instance.new("Weld")
 	grip.Name = "SwordGrip"
 	grip.Part0 = hand
@@ -553,7 +658,7 @@ function SwordBuilder.equip(character: Model, trailColor: Color3, look: any?): B
 	local baseZ, tipZ = 1.2, -1.8
 	local meshBlade = template and blade:FindFirstChild("Blade")
 	if meshBlade and meshBlade:IsA("BasePart") then
-		baseZ, tipZ = bladeSpan(meshBlade)
+		baseZ, tipZ = bladeSpan(blade, meshBlade)
 	end
 	local vfx = look and look.Vfx
 	-- точки следа: по умолчанию вдоль клинка; у косы (TrailFromGuard) — от верха древка до острия серпа (Guard)
@@ -561,12 +666,12 @@ function SwordBuilder.equip(character: Model, trailColor: Color3, look: any?): B
 	local meshGuard = template and blade:FindFirstChild("Guard")
 	local fromGuard = vfx and vfx.TrailFromGuard and meshGuard and meshGuard:IsA("BasePart")
 	if fromGuard then
-		trailBase, trailTip = Vector3.new(0, 0, tipZ), guardTip(meshGuard :: BasePart)
+		trailBase, trailTip = Vector3.new(0, 0, tipZ), guardTip(blade, meshGuard :: BasePart)
 	end
 	-- коса: молнии и искры вдоль серпа (дуга через верх древка, вершину серпа и острие)
 	if vfx and vfx.GuardLightning and fromGuard then
 		local cfg = vfx.GuardLightning
-		local points = guardArc(meshGuard :: BasePart, tipZ, cfg.Points or 5)
+		local points = guardArc(blade, meshGuard :: BasePart, tipZ, cfg.Points or 5)
 		-- точки на оси древка: смещения от верха древка (− к голове: ядро пластины, + к рукояти: литая броня)
 		for _, off in cfg.AxisPoints or {} do
 			table.insert(points, Vector3.new(0, 0, tipZ + off))
@@ -637,6 +742,9 @@ function SwordBuilder.equip(character: Model, trailColor: Color3, look: any?): B
 	trail.Parent = blade
 
 	blade.Parent = character
+	if template then
+		setTwoHanded(character, blade, look)
+	end
 	return blade
 end
 

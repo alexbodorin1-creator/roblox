@@ -31,6 +31,7 @@ local Weapons = require(Config:WaitForChild("Weapons"))
 local Artifacts = require(Config:WaitForChild("Artifacts"))
 local Economy = require(Config:WaitForChild("Economy"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Hitbox = require(Shared:WaitForChild("Util"):WaitForChild("Hitbox"))
 
 local player = Players.LocalPlayer
 
@@ -363,7 +364,7 @@ local function chipsOf(item): { string }
 		end
 		table.insert(chips, "Урон " .. table.concat(dmg, "·"))
 		table.insert(chips, ("Темп %.2f с"):format(recovery / #w.Combo))
-		table.insert(chips, ("Дальность %s"):format(tostring(w.Range)))
+		table.insert(chips, ("Дальность %.1f"):format(Hitbox.weaponRange(w)))
 		table.insert(chips, ("Целей %d"):format(w.MaxTargets))
 	elseif item.Kind == "Artifact" then
 		local def = Artifacts.get(item.ArtifactId)

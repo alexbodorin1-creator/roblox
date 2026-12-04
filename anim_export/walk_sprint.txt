@@ -1,0 +1,172 @@
+S Sword_Walk 1 1
+K 0 ContactL
+P 0 HumanoidRootPart 0 0 0 s3d2w0
+P 1 LowerTorso -0.05249 -0.06972 -0.00366 s3d2w1 p 0 -0.02848 0
+P 2 UpperTorso -0.0351 0.10466 0.00367 s3d2w1
+P 3 Head 0.05239 -0.03486 0.00183 s3d2w1
+P 3 RightUpperArm 0.24206 0.03368 0.13553 s3d2w1
+P 4 RightLowerArm 0.38397 0 0 s3d2w1
+P 5 RightHand -0.9565 -0.24483 0.16933 s3d2w1
+P 3 LeftUpperArm -0.31197 0.03767 -0.11625 s3d2w1
+P 4 LeftLowerArm 0.38397 0 0 s3d2w1
+P 5 LeftHand 0 0 0 s3d2w0
+P 2 RightUpperLeg -0.35181 0.0536 0.05675 s3d2w1
+P 3 RightLowerLeg -0.41888 0 0 s3d2w1
+P 4 RightFoot 0.50615 0 0 s3d2w1
+P 2 LeftUpperLeg 0.45648 0.04738 -0.06204 s3d2w1
+P 3 LeftLowerLeg -0.13963 0 0 s3d2w1
+P 4 LeftFoot -0.15708 0 0 s3d2w1
+K 0.25 PassL
+P 0 HumanoidRootPart 0 0 0 s3d2w0
+P 1 LowerTorso -0.05236 0 0 s3d2w1 p 0 0.07137 0
+P 2 UpperTorso -0.03491 0 0 s3d2w1
+P 3 Head 0.05236 0 0 s3d2w1
+P 3 RightUpperArm 0.13828 0.01937 0.13828 s3d2w1
+P 4 RightLowerArm 0.38397 0 0 s3d2w1
+P 5 RightHand -0.8356 -0.20956 0.18595 s3d2w1
+P 3 LeftUpperArm 0 0 -0.12217 s3d2w1
+P 4 LeftLowerArm 0.34907 0 0 s3d2w1
+P 5 LeftHand 0 0 0 s3d2w0
+P 2 RightUpperLeg 0.45355 0.0153 0.03138 s3d2w1
+P 3 RightLowerLeg -0.90757 0 0 s3d2w1
+P 4 RightFoot 0.40143 0 0 s3d2w1
+P 2 LeftUpperLeg 0 0 -0.03491 s3d2w1
+P 3 LeftLowerLeg -0.17453 0 0 s3d2w1
+P 4 LeftFoot 0.22689 0 0 s3d2w1
+K 0.5 ContactR
+P 0 HumanoidRootPart 0 0 0 s3d2w0
+P 1 LowerTorso -0.05249 0.06972 0.00366 s3d2w1 p 0 -0.02845 0
+P 2 UpperTorso -0.0351 -0.10466 -0.00367 s3d2w1
+P 3 Head 0.05239 0.03486 -0.00183 s3d2w1
+P 3 RightUpperArm 0.03457 0.00486 0.13954 s3d2w1
+P 4 RightLowerArm 0.38397 0 0 s3d2w1
+P 5 RightHand -0.73322 -0.17744 0.19351 s3d2w1
+P 3 LeftUpperArm 0.31197 -0.03767 -0.11625 s3d2w1
+P 4 LeftLowerArm 0.45379 0 0 s3d2w1
+P 5 LeftHand 0 0 0 s3d2w0
+P 2 RightUpperLeg 0.45648 -0.04738 0.06204 s3d2w1
+P 3 RightLowerLeg -0.13963 0 0 s3d2w1
+P 4 RightFoot -0.15708 0 0 s3d2w1
+P 2 LeftUpperLeg -0.35181 -0.0536 -0.05675 s3d2w1
+P 3 LeftLowerLeg -0.41888 0 0 s3d2w1
+P 4 LeftFoot 0.50615 0 0 s3d2w1
+K 0.75 PassR
+P 0 HumanoidRootPart 0 0 0 s3d2w0
+P 1 LowerTorso -0.05236 0 0 s3d2w1 p 0 0.07135 0
+P 2 UpperTorso -0.03491 0 0 s3d2w1
+P 3 Head 0.05236 0 0 s3d2w1
+P 3 RightUpperArm 0.13828 0.01937 0.13828 s3d2w1
+P 4 RightLowerArm 0.38397 0 0 s3d2w1
+P 5 RightHand -0.8356 -0.20956 0.18595 s3d2w1
+P 3 LeftUpperArm 0 0 -0.12217 s3d2w1
+P 4 LeftLowerArm 0.34907 0 0 s3d2w1
+P 5 LeftHand 0 0 0 s3d2w0
+P 2 RightUpperLeg 0 0 0.03491 s3d2w1
+P 3 RightLowerLeg -0.17453 0 0 s3d2w1
+P 4 RightFoot 0.22689 0 0 s3d2w1
+P 2 LeftUpperLeg 0.45355 -0.0153 -0.03138 s3d2w1
+P 3 LeftLowerLeg -0.90757 0 0 s3d2w1
+P 4 LeftFoot 0.40143 0 0 s3d2w1
+K 1 ContactL_loop
+P 0 HumanoidRootPart 0 0 0 s3d2w0
+P 1 LowerTorso -0.05249 -0.06972 -0.00366 s3d2w1 p 0 -0.02848 0
+P 2 UpperTorso -0.0351 0.10466 0.00367 s3d2w1
+P 3 Head 0.05239 -0.03486 0.00183 s3d2w1
+P 3 RightUpperArm 0.24206 0.03368 0.13553 s3d2w1
+P 4 RightLowerArm 0.38397 0 0 s3d2w1
+P 5 RightHand -0.9565 -0.24483 0.16933 s3d2w1
+P 3 LeftUpperArm -0.31197 0.03767 -0.11625 s3d2w1
+P 4 LeftLowerArm 0.38397 0 0 s3d2w1
+P 5 LeftHand 0 0 0 s3d2w0
+P 2 RightUpperLeg -0.35181 0.0536 0.05675 s3d2w1
+P 3 RightLowerLeg -0.41888 0 0 s3d2w1
+P 4 RightFoot 0.50615 0 0 s3d2w1
+P 2 LeftUpperLeg 0.45648 0.04738 -0.06204 s3d2w1
+P 3 LeftLowerLeg -0.13963 0 0 s3d2w1
+P 4 LeftFoot -0.15708 0 0 s3d2w1
+S Sword_Sprint 1 1
+K 0 ContactL
+P 0 HumanoidRootPart 0 0 0 s0d2w0
+P 1 LowerTorso -0.42092 -0.09564 -0.04272 s0d2w1 p 0 -0.01874 0
+P 2 UpperTorso -0.17717 0.17185 0.03061 s0d2w1
+P 3 Head 0.41979 -0.06377 0.02843 s0d2w1
+P 3 RightUpperArm -0.41839 -0.26004 -0.2922 s0d2w1
+P 4 RightLowerArm -3.14159 -1.22173 -3.14159 s0d2w1
+P 5 RightHand -0.59086 -0.49355 0.61492 s0d2w1
+P 3 LeftUpperArm -0.77435 0.14755 -0.14918 s0d2w1
+P 4 LeftLowerArm 1.5708 0 0 s0d2w1
+P 5 LeftHand 0 0 0 s0d2w0
+P 2 RightUpperLeg -0.63303 0.06404 0.08994 s0d2w1
+P 3 RightLowerLeg -1.0821 0 0 s0d2w1
+P 4 RightFoot 0.87266 0 0 s0d2w1
+P 2 LeftUpperLeg 0.91132 0.03682 -0.10406 s0d2w1
+P 3 LeftLowerLeg -0.38397 0 0 s0d2w1
+P 4 LeftFoot 0 0 0 s0d2w1
+K 0.15 PassL
+P 0 HumanoidRootPart 0 0 0 s0d2w0
+P 1 LowerTorso -0.41888 0 0 s0d2w1 p 0 -0.05679 0
+P 2 UpperTorso -0.17453 0 0 s0d2w1
+P 3 Head 0.41888 0 0 s0d2w1
+P 3 RightUpperArm -0.4749 -0.41514 -0.37081 s0d2w1
+P 4 RightLowerArm -2.96706 -1.22173 -3.14159 s0d2w1
+P 5 RightHand -0.35963 -0.33839 0.72331 s0d2w1
+P 3 LeftUpperArm 0.08537 -0.01812 -0.20867 s0d2w1
+P 4 LeftLowerArm 1.65806 0 0 s0d2w1
+P 5 LeftHand 0 0 0 s0d2w0
+P 2 RightUpperLeg 1.18661 0.03236 0.01308 s0d2w1
+P 3 RightLowerLeg -1.95477 0 0 s0d2w1
+P 4 RightFoot 0.87266 0 0 s0d2w1
+P 2 LeftUpperLeg 0.13954 -0.00486 -0.03457 s0d2w1
+P 3 LeftLowerLeg -0.48869 0 0 s0d2w1
+P 4 LeftFoot 0.76794 0 0 s0d2w1
+K 0.3 ContactR
+P 0 HumanoidRootPart 0 0 0 s0d2w0
+P 1 LowerTorso -0.42092 0.09564 0.04272 s0d2w1 p 0 -0.0187 0
+P 2 UpperTorso -0.17717 -0.17185 -0.03061 s0d2w1
+P 3 Head 0.41979 0.06377 -0.02843 s0d2w1
+P 3 RightUpperArm -0.41839 -0.26004 -0.2922 s0d2w1
+P 4 RightLowerArm 0 -1.39626 0 s0d2w1
+P 5 RightHand -0.70336 -0.80263 0.70336 s0d2w1
+P 3 LeftUpperArm 0.94951 -0.17115 -0.12132 s0d2w1
+P 4 LeftLowerArm 1.74533 0 0 s0d2w1
+P 5 LeftHand 0 0 0 s0d2w0
+P 2 RightUpperLeg 0.91132 -0.03682 0.10406 s0d2w1
+P 3 RightLowerLeg -0.38397 0 0 s0d2w1
+P 4 RightFoot 0 0 0 s0d2w1
+P 2 LeftUpperLeg -0.63303 -0.06404 -0.08994 s0d2w1
+P 3 LeftLowerLeg -1.0821 0 0 s0d2w1
+P 4 LeftFoot 0.87266 0 0 s0d2w1
+K 0.45 PassR
+P 0 HumanoidRootPart 0 0 0 s0d2w0
+P 1 LowerTorso -0.41888 0 0 s0d2w1 p 0 -0.05687 0
+P 2 UpperTorso -0.17453 0 0 s0d2w1
+P 3 Head 0.41888 0 0 s0d2w1
+P 3 RightUpperArm -0.4749 -0.41514 -0.37081 s0d2w1
+P 4 RightLowerArm -2.96706 -1.48353 -3.14159 s0d2w1
+P 5 RightHand -0.40793 -0.58353 0.90566 s0d2w1
+P 3 LeftUpperArm 0.08537 -0.01812 -0.20867 s0d2w1
+P 4 LeftLowerArm 1.65806 0 0 s0d2w1
+P 5 LeftHand 0 0 0 s0d2w0
+P 2 RightUpperLeg 0.13954 0.00486 0.03457 s0d2w1
+P 3 RightLowerLeg -0.48869 0 0 s0d2w1
+P 4 RightFoot 0.76794 0 0 s0d2w1
+P 2 LeftUpperLeg 1.18661 -0.03236 -0.01308 s0d2w1
+P 3 LeftLowerLeg -1.95477 0 0 s0d2w1
+P 4 LeftFoot 0.87266 0 0 s0d2w1
+K 0.6 ContactL_loop
+P 0 HumanoidRootPart 0 0 0 s0d2w0
+P 1 LowerTorso -0.42092 -0.09564 -0.04272 s0d2w1 p 0 -0.01874 0
+P 2 UpperTorso -0.17717 0.17185 0.03061 s0d2w1
+P 3 Head 0.41979 -0.06377 0.02843 s0d2w1
+P 3 RightUpperArm -0.41839 -0.26004 -0.2922 s0d2w1
+P 4 RightLowerArm -3.14159 -1.22173 -3.14159 s0d2w1
+P 5 RightHand -0.59086 -0.49355 0.61492 s0d2w1
+P 3 LeftUpperArm -0.77435 0.14755 -0.14918 s0d2w1
+P 4 LeftLowerArm 1.5708 0 0 s0d2w1
+P 5 LeftHand 0 0 0 s0d2w0
+P 2 RightUpperLeg -0.63303 0.06404 0.08994 s0d2w1
+P 3 RightLowerLeg -1.0821 0 0 s0d2w1
+P 4 RightFoot 0.87266 0 0 s0d2w1
+P 2 LeftUpperLeg 0.91132 0.03682 -0.10406 s0d2w1
+P 3 LeftLowerLeg -0.38397 0 0 s0d2w1
+P 4 LeftFoot 0 0 0 s0d2w1

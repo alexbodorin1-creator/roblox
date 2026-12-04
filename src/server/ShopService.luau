@@ -12,7 +12,6 @@
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -354,38 +353,7 @@ local function setupMerchant(model: Instance)
 		end
 	end
 
-	local head = model:FindFirstChild("Head")
-	local neck = head and head:FindFirstChild("Neck")
-	if not neck or not neck:IsA("Motor6D") then
-		return
-	end
-	local baseC0 = neck.C0
-	local info = TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-	task.spawn(function()
-		while model.Parent do
-			local target = baseC0
-			local best = Shop.MerchantLookDistance
-			for _, player in Players:GetPlayers() do
-				local root = rootOf(player)
-				local d = root and (root.Position - head.Position).Magnitude
-				if d and d < best then
-					best = d
-					-- угол на игрока в системе торса: только рысканье ±60° и лёгкий наклон
-					local torso = neck.Part0 :: BasePart
-					local rel = torso.CFrame:PointToObjectSpace(root.Position + Vector3.new(0, 1.5, 0))
-					local yaw = math.clamp(math.atan2(-rel.X, -rel.Z), -math.rad(60), math.rad(60))
-					local pitch = math.clamp(
-						math.atan2(rel.Y - baseC0.Y, Vector2.new(rel.X, rel.Z).Magnitude),
-						-0.3,
-						0.3
-					)
-					target = baseC0 * CFrame.Angles(pitch, yaw, 0)
-				end
-			end
-			TweenService:Create(neck, info, { C0 = target }):Play()
-			task.wait(0.4)
-		end
-	end)
+	-- Поворот головы к игроку (запись Neck.C0) убран: в проекте только штатные анимации (Animation).
 end
 
 function ShopService.init()

@@ -128,7 +128,7 @@ function CombatService.hitArea(player: Player, opts): number
 					targetName = enemy.config.DisplayName,
 					combo = opts.combo,
 					damage = result.damage,
-					position = enemy.root.Position,
+					position = Hitbox.contactPoint(origin, enemy.root.Position, Combat.Reach.TargetRadius),
 					targetHealth = result.health,
 					targetMaxHealth = result.maxHealth,
 					contributors = EnemyService.getTopContributors(enemy, 5),
@@ -176,7 +176,7 @@ function CombatService.hitArea(player: Player, opts): number
 					targetName = victim.DisplayName,
 					combo = opts.combo,
 					damage = dealt,
-					position = victimSession and victimSession.root.Position,
+					position = victimSession and Hitbox.contactPoint(origin, victimSession.root.Position, Combat.Reach.TargetRadius),
 					targetHealth = humanoid and humanoid.Health or 0,
 					targetMaxHealth = humanoid and humanoid.MaxHealth or 1,
 				})
@@ -247,7 +247,7 @@ local function onAttackRequest(player: Player, aim: any)
 	CombatService.hitArea(player, {
 		origin = root.Position,
 		direction = direction,
-		range = weapon.Range + Combat.Network.RangeTolerance,
+		range = Hitbox.weaponRange(weapon) + Combat.Network.RangeTolerance,
 		angle = weapon.HitAngle,
 		maxTargets = weapon.MaxTargets,
 		damage = hit.Damage,
@@ -417,6 +417,9 @@ end
 ---------------------------------------------------------------------------
 
 local function equipSword(player: Player, character: Model)
+	-- StreamingEnabled: персонаж вместе с мечом (Part "Sword" и его MeshPart) приходит другим
+	-- игрокам целиком, а не по отдельным деталям, — иначе чужой меч мог не прогрузиться.
+	character.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if not humanoid then
 		return

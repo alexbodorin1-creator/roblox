@@ -49,8 +49,6 @@ Loot.Tables = {
 			{ ItemId = "gear_guardian_plate", Chance = 0.008 },
 			{ ItemId = "weapon_steel", Chance = 0.005 },
 			{ ItemId = "gear_titan_heart", Chance = 0.002 },
-			{ ItemId = "weapon_dawn", Chance = 0.0015 },
-			{ ItemId = "weapon_warden", Chance = 0.0005 },
 		},
 	},
 } :: { [string]: Table }

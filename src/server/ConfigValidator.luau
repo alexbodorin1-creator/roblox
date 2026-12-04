@@ -159,7 +159,7 @@ function ConfigValidator.run()
 	end
 
 	for _, weapon in Weapons.List do
-		if type(weapon.Id) == "string" then
+		if type(weapon.Id) == "string" and not weapon.Retired then
 			check(
 				weaponShopItems[weapon.Id] == true,
 				"warn",

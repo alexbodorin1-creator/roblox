@@ -95,6 +95,7 @@ export type Weapon = {
 	Type: "OneHandedSword" | "TwoHandedSword",
 	-- Класс стойки (AnimationsConfig.WeaponSets): своя поза ожидания поверх наборов по Type.
 	Stance: ("Katana" | "Rapier" | "Scythe")?,
+	Retired: boolean?, -- снят с продажи и дропа; остаётся только у тех, кто уже купил
 	Range: number,
 	HitAngle: number, -- полный угол конуса удара, градусы
 	MaxTargets: number,
@@ -395,6 +396,7 @@ local list: { [string]: Weapon } = {
 	},
 	DawnBlade = {
 		Id = "DawnBlade",
+		Retired = true,
 		DisplayName = "Клинок Рассвета",
 		Description = "Лёгкий закалённый меч: быстрее восстановление между ударами и шире замах.",
 		Tier = 3,
@@ -414,6 +416,7 @@ local list: { [string]: Weapon } = {
 	},
 	EmeraldWarden = {
 		Id = "EmeraldWarden",
+		Retired = true,
 		DisplayName = "Изумрудный Страж",
 		Description = "Реликвия Изумрудных Лугов. Длинный клинок, бьёт до 4 целей и ломает стойку.",
 		Tier = 4,

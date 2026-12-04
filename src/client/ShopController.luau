@@ -1,18 +1,20 @@
 --!nonstrict
 
--- Окно магазина и сумки в игровом стиле: объёмная тёмная рамка, золотая лента-баннер с заголовком,
--- круглая кнопка закрытия, сетка слотов с объёмной кнопкой в каждом слоте и компактная полоса характеристик.
+-- Окно магазина и сумки в стиле «деревянной лавки» (референс SHOP):
+--   деревянная рама с металлическими уголками, каменная табличка с заголовком, факел и светящиеся руны;
+--   слева каменные вкладки категорий, по центру каменная плита с сеткой тёмных карточек
+--   (название · готовая 3D-модель · цена), справа деревянная панель выбранного предмета с кнопкой покупки.
 --  * Открывается подсказкой «Открыть лавку» ([E] / тап) у торговца (ProximityPrompt ShopPrompt).
 --  * B (или тач-кнопка BAG) — та же оболочка в режиме «Сумка» где угодно: взять меч, надеть артефакт, выпить зелье.
 --  * H (или тач-кнопка HEAL) — быстрое зелье лечения.
---  * Закрыть: круглая кнопка X, Esc, клик по затемнению, ButtonB геймпада; окно закрывается и само, если отойти.
+--  * Закрыть: металлический уголок с крестиком, Esc, клик по затемнению, ButtonB геймпада; окно закрывается и само, если отойти.
 -- Курсор: у окна тег ReleaseCursor — пока оно видно, CameraController держит MouseBehavior.Default,
 -- после закрытия возвращает боевой режим (Shift-Lock), если он был включён.
 -- Все действия — запросы ShopRequest на сервер; клиент только показывает ответ.
 --
--- Раскладка (960×660, вписывается в экран через UIScale, пропорции — UIAspectRatioConstraint):
---   лента-баннер над верхней кромкой · ряд вкладок + баланс · сетка слотов 5 колонок (UIGridLayout,
---   ячейки в долях ширины + UIAspectRatioConstraint) · полоса характеристик выбранного предмета.
+-- Раскладка (1120×700, вписывается в экран через UIScale): рама (балки BEAM, стойки POST) · вкладки слева ·
+-- сетка карточек COLUMNS колонок (UIGridLayout + UIAspectRatioConstraint) · панель предмета справа (DETAIL_W).
+-- Превью оружия — готовые 3D-модели из ReplicatedStorage.WeaponModels (ViewportFrame), остальное — силуэты.
 
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -38,39 +40,68 @@ local player = Players.LocalPlayer
 local ShopController = {}
 
 ---------------------------------------------------------------------------
--- Палитра (графит, тёплое золото/бронза COL, крем; терракота и изумруд — как в городе)
+-- Палитра: дерево рамы, металл уголков, серый камень, тёмно-синий фон, песочная активная вкладка
 ---------------------------------------------------------------------------
 
 local rgb = Color3.fromHex
 
 local T = {
-	Outline = rgb("#06070A"), -- тёмный контур всех объёмных деталей
-	Frame = rgb("#151922"), -- массивная внешняя рамка
-	FrameLip = rgb("#0B0D12"), -- нижняя грань рамки (объём)
-	Bevel = rgb("#2A3040"), -- светлая фаска по верхней кромке рамки
-	Rim = rgb("#7A5C2E"), -- бронзовый кант внутри рамки
-	Panel = rgb("#1C202B"), -- поле внутри рамки
-	Slot = rgb("#252A3A"),
-	SlotHover = rgb("#2D3346"),
-	Inset = rgb("#11141B"),
-	Gold = rgb("#D4A853"),
-	GoldLip = rgb("#97732F"),
-	GoldDeep = rgb("#6E5222"),
-	GoldHover = rgb("#E2B964"),
-	GoldText = rgb("#2A1D10"),
-	Cream = rgb("#F3EFE6"),
-	Muted = rgb("#8E98B2"),
+	Outline = rgb("#0B0806"), -- тёмный контур всех деталей
+	-- дерево рамы и панели предмета
+	Wood = rgb("#8A5631"),
+	WoodLight = rgb("#B0763F"),
+	WoodDark = rgb("#5E3A1E"),
+	WoodGrain = rgb("#4A2C15"),
+	WoodInset = rgb("#3E2614"),
+	WoodInsetDeep = rgb("#2A190C"),
+	-- металл уголков
+	MetalLight = rgb("#C9CDD3"),
+	MetalDark = rgb("#5B6068"),
+	Rivet = rgb("#363A41"),
+	Copper = rgb("#B8743A"),
+	-- камень
+	Stone = rgb("#8D9096"),
+	StoneLight = rgb("#B0B3B9"),
+	StoneDark = rgb("#5F6269"),
+	StoneEdge = rgb("#3E4148"),
+	StoneText = rgb("#2E3138"),
+	-- тёмный фон внутри рамы и карточки
+	Bg = rgb("#1E2433"),
+	BgDeep = rgb("#131721"),
+	Card = rgb("#232A37"),
+	CardHover = rgb("#2D3546"),
+	CardEdge = rgb("#525A6B"),
+	CardLip = rgb("#10141B"),
+	Inset = rgb("#161B25"),
+	-- активная вкладка (песочный камень)
+	Tan = rgb("#E9CB9C"),
+	TanLight = rgb("#F6E1BF"),
+	TanLip = rgb("#A47B49"),
+	TanText = rgb("#5B3317"),
+	-- монета, текст, кнопки
+	Gold = rgb("#E2B24A"),
+	GoldLip = rgb("#9A7224"),
+	Cream = rgb("#F4EEE2"),
+	Muted = rgb("#B3AA9C"),
+	Title = rgb("#C47C3E"),
+	TitleStroke = rgb("#3A200E"),
+	Buy = rgb("#C07A3F"),
+	BuyLip = rgb("#653A1A"),
+	BuyHover = rgb("#D38C4E"),
 	Emerald = rgb("#3F9466"),
 	EmeraldLip = rgb("#2A6847"),
 	EmeraldHover = rgb("#4AA674"),
-	Terracotta = rgb("#B4513F"),
-	TerracottaLip = rgb("#7E3329"),
-	TerracottaHover = rgb("#C8604C"),
-	Poor = rgb("#3A2C31"), -- кнопка «не хватает Col»
-	PoorLip = rgb("#261C20"),
-	PoorText = rgb("#C98F8F"),
-	Success = rgb("#6FBF8E"),
+	Poor = rgb("#4A3A32"),
+	PoorLip = rgb("#2B211C"),
+	PoorText = rgb("#E39A8F"),
+	Success = rgb("#7FD19C"),
+	Frame = rgb("#1E2433"), -- фон уведомлений
 	Dim = rgb("#07080B"),
+	-- факел и руны
+	Flame = rgb("#FF9F3A"),
+	FlameCore = rgb("#FFF0A8"),
+	RuneOrange = rgb("#FF9A3C"),
+	RuneCyan = rgb("#4FE3E8"),
 }
 
 local FAMILY = "rbxasset://fonts/families/Montserrat.json"
@@ -81,13 +112,21 @@ local F = {
 	Black = Font.new(FAMILY, Enum.FontWeight.Heavy),
 }
 
-local WINDOW_W, WINDOW_H = 960, 660
-local BORDER = 14 -- толщина массивной рамки
-local COLUMNS = 5
+local WINDOW_W, WINDOW_H = 1120, 700
+local BEAM = 58 -- высота верхней и нижней балок рамы
+local POST = 46 -- ширина боковых стоек рамы
+local CORNER = 78 -- металлические уголки рамы
+local INNER_W, INNER_H = WINDOW_W - POST * 2, WINDOW_H - BEAM * 2 -- тёмное поле внутри рамы
+local TAB_W, TAB_H, TAB_GAP = 196, 62, 14
+local TABS_TOP = 104 -- вкладки начинаются под факелом
+local DETAIL_W = 292 -- ширина деревянной панели предмета
+local DETAIL_TOP = 24
+local STONE_X = 18 + TAB_W + 18 -- левая кромка каменной плиты
+local STONE_TOP = 30
+local STONE_W = INNER_W - STONE_X - 18 - DETAIL_W - 16
+local COLUMNS = 3
 local GRID_GAP = 12
-local SLOT_ASPECT = 0.82 -- ширина / высота слота
-local GRID_TOP = 96 -- отступ сетки от верха поля (под баннером и вкладками)
-local INFO_H = 84 -- высота полосы характеристик
+local CARD_ASPECT = 0.8 -- ширина / высота карточки
 local BAG_TAB = "Bag"
 local ACTION_BAG = "Shop_Bag"
 local ACTION_HEAL = "Item_QuickHeal"
@@ -105,9 +144,8 @@ local view = {
 	shopId = "TownMerchant",
 	anchor = nil :: BasePart?,
 	tab = "Weapons",
-	selected = nil :: string?, -- Id товара в полосе характеристик
+	selected = nil :: string?, -- Id товара в панели справа
 }
-
 ---------------------------------------------------------------------------
 -- Конструкторы
 ---------------------------------------------------------------------------
@@ -149,7 +187,7 @@ local function padding(parent, l: number, t: number?, r: number?, b: number?)
 end
 
 local function text(props)
-	return new("TextLabel", {
+	local label = new("TextLabel", {
 		Name = props.name or "Text",
 		BackgroundTransparency = 1,
 		Text = props.text or "",
@@ -157,7 +195,8 @@ local function text(props)
 		FontFace = props.font or F.Bold,
 		TextSize = props.size or 14,
 		TextXAlignment = props.align or Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Center,
+		TextYAlignment = if props.wrap then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center,
+		TextWrapped = props.wrap == true,
 		TextTruncate = props.truncate or Enum.TextTruncate.None,
 		Size = props.frame or UDim2.new(1, 0, 0, (props.size or 14) + 6),
 		Position = props.position or UDim2.new(),
@@ -166,6 +205,39 @@ local function text(props)
 		LayoutOrder = props.order or 0,
 		ZIndex = props.z or 1,
 		Parent = props.parent,
+	})
+	-- обводка букв (как у надписей на референсе)
+	if props.stroke then
+		new("UIStroke", {
+			Color = props.stroke,
+			Thickness = props.strokeWidth or 1.5,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+			Parent = label,
+		})
+	end
+	return label
+end
+
+-- Заглавные буквы с кириллицей: string.upper в Luau меняет только ASCII.
+local function caps(s: string): string
+	return (
+		s:upper():gsub(utf8.charpattern, function(ch)
+			local cp = utf8.codepoint(ch)
+			if cp >= 0x430 and cp <= 0x44F then
+				return utf8.char(cp - 0x20)
+			elseif cp == 0x451 then
+				return utf8.char(0x401)
+			end
+			return ch
+		end)
+	)
+end
+
+local function gradient(parent, top: Color3, bottom: Color3, rotation: number?)
+	return new("UIGradient", {
+		Color = ColorSequence.new(top, bottom),
+		Rotation = rotation or 90,
+		Parent = parent,
 	})
 end
 
@@ -679,6 +751,204 @@ local function invoke(action: string, args, silent: boolean?)
 end
 
 ---------------------------------------------------------------------------
+-- Детали рамы: дерево, металл, факел, руны
+---------------------------------------------------------------------------
+
+-- Доска: градиент по ширине, тёмный контур и тонкие волокна вдоль доски.
+local function wood(parent, props)
+	local z = props.z or 1
+	local f = new("Frame", {
+		Name = props.name or "Wood",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = props.size,
+		Position = props.position or UDim2.new(),
+		AnchorPoint = props.anchor or Vector2.zero,
+		ZIndex = z,
+		Parent = parent,
+	})
+	gradient(f, T.WoodLight, T.Wood, if props.vertical then 0 else 90)
+	corner(f, props.radius or 6)
+	stroke(f, T.Outline, props.outline or 2.5)
+	for _, k in props.grain or { 0.3, 0.62, 0.84 } do
+		new("Frame", {
+			Name = "Grain",
+			BackgroundColor3 = T.WoodGrain,
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			Position = if props.vertical then UDim2.new(k, 0, 0, 8) else UDim2.new(0, 8, k, 0),
+			Size = if props.vertical then UDim2.new(0, 2, 1, -16) else UDim2.new(1, -16, 0, 2),
+			ZIndex = z,
+			Parent = f,
+		})
+	end
+	return f
+end
+
+-- Металлическая пластина: диагональный градиент, фаска и заклёпки по углам.
+local function metal(parent, class: string, props)
+	local z = props.z or 5
+	local radius = props.radius or 8
+	local p = new(class, {
+		Name = props.name or "Metal",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = props.size,
+		Position = props.position or UDim2.new(),
+		AnchorPoint = props.anchor or Vector2.zero,
+		ZIndex = z,
+		Parent = parent,
+	})
+	if class == "TextButton" then
+		p.Text = ""
+		p.AutoButtonColor = false
+	end
+	gradient(p, T.MetalLight, T.MetalDark, 45)
+	corner(p, radius)
+	stroke(p, T.Outline, 2.5)
+	local bevel = new("Frame", {
+		Name = "Bevel",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(4, 4),
+		Size = UDim2.new(1, -8, 1, -8),
+		ZIndex = z,
+		Parent = p,
+	})
+	corner(bevel, math.max(2, radius - 3))
+	stroke(bevel, T.MetalLight, 1.5).Transparency = 0.35
+	if props.rivets ~= false then
+		local inset = props.rivetInset or 12
+		for _, ax in { 0, 1 } do
+			for _, ay in { 0, 1 } do
+				local r = new("Frame", {
+					Name = "Rivet",
+					BackgroundColor3 = T.Rivet,
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.new(ax, if ax == 0 then inset else -inset, ay, if ay == 0 then inset else -inset),
+					Size = UDim2.fromOffset(9, 9),
+					ZIndex = z,
+					Parent = p,
+				})
+				corner(r, 5)
+				stroke(r, T.MetalLight, 1).Transparency = 0.45
+			end
+		end
+	end
+	return p
+end
+
+-- Факел на стене: скоба, рукоять, мерцающее пламя и мягкое свечение.
+local function torch(parent, position: UDim2)
+	local holder = new("Frame", {
+		Name = "Torch",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = position,
+		Size = UDim2.fromOffset(40, 84),
+		Parent = parent,
+	})
+	local glow = new("Frame", {
+		Name = "Glow",
+		BackgroundColor3 = T.Flame,
+		BackgroundTransparency = 0.86,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(20, 22),
+		Size = UDim2.fromOffset(96, 96),
+		Parent = holder,
+	})
+	corner(glow, 48)
+	local handle = new("Frame", {
+		Name = "Handle",
+		BackgroundColor3 = T.WoodDark,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(20, 34),
+		Size = UDim2.fromOffset(12, 40),
+		Parent = holder,
+	})
+	corner(handle, 4)
+	stroke(handle, T.Outline, 2)
+	local cup = new("Frame", {
+		Name = "Cup",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(20, 30),
+		Size = UDim2.fromOffset(24, 14),
+		Parent = holder,
+	})
+	gradient(cup, T.MetalLight, T.MetalDark)
+	corner(cup, 4)
+	stroke(cup, T.Outline, 2)
+	local bracket = new("Frame", {
+		Name = "Bracket",
+		BackgroundColor3 = T.MetalDark,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0, 20, 1, 0),
+		Size = UDim2.fromOffset(22, 12),
+		Parent = holder,
+	})
+	corner(bracket, 3)
+	stroke(bracket, T.Outline, 2)
+	local flame = new("Frame", {
+		Name = "Flame",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(20, 32),
+		Size = UDim2.fromOffset(22, 30),
+		Parent = holder,
+	})
+	gradient(flame, T.Flame, T.FlameCore)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = flame })
+	local core = new("Frame", {
+		Name = "Core",
+		BackgroundColor3 = T.FlameCore,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -2),
+		Size = UDim2.fromScale(0.45, 0.5),
+		Parent = flame,
+	})
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = core })
+	-- мерцание: бесконечные твины размера и прозрачности свечения
+	local flicker = TweenInfo.new(0.42, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	TweenService:Create(flame, flicker, { Size = UDim2.fromOffset(19, 36), Rotation = 4 }):Play()
+	TweenService:Create(
+		glow,
+		TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ BackgroundTransparency = 0.92, Size = UDim2.fromOffset(84, 84) }
+	):Play()
+	return holder
+end
+
+-- Светящаяся руна из нескольких штрихов: { x, y, длина, поворот } в пикселях холста 18×24.
+local RUNES = {
+	{ { 9, 7, 12, 55 }, { 9, 16, 12, -55 } }, -- «<»
+	{ { 5, 12, 22, 0 }, { 10, 6, 11, -55 }, { 10, 13, 11, -55 } }, -- ᚠ
+	{ { 5, 12, 22, 0 }, { 10, 5, 10, -55 }, { 10, 10, 10, 55 }, { 11, 17, 11, -40 } }, -- ᚱ
+}
+
+local function rune(parent, position: UDim2, color: Color3, strokes)
+	local holder = new("Frame", {
+		Name = "Rune",
+		BackgroundTransparency = 1,
+		Position = position,
+		Size = UDim2.fromOffset(18, 24),
+		Parent = parent,
+	})
+	new("UIScale", { Scale = 1.25, Parent = holder })
+	for _, s in strokes do
+		local bar = new("Frame", {
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(s[1], s[2]),
+			Size = UDim2.fromOffset(3, s[3]),
+			Rotation = s[4],
+			Parent = holder,
+		})
+		corner(bar, 2)
+		new("UIStroke", { Color = color, Thickness = 3, Transparency = 0.75, Parent = bar }) -- ореол
+	end
+	return holder
+end
+
+---------------------------------------------------------------------------
 -- Каркас окна
 ---------------------------------------------------------------------------
 
@@ -726,11 +996,11 @@ local function build()
 	})
 	ui.toasts = toasts
 
-	-- Окно: прозрачный контейнер; в нём тень, массивная рамка, баннер и кнопка закрытия.
+	-- Окно: прозрачный контейнер; в нём тень, рама, табличка и кнопка закрытия.
 	local window = new("Frame", {
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 16),
+		Position = UDim2.new(0.5, 0, 0.5, 14),
 		Size = UDim2.fromOffset(WINDOW_W, WINDOW_H),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -743,208 +1013,276 @@ local function build()
 	ui.window, ui.scale = window, scale
 	CollectionService:AddTag(window, "ReleaseCursor")
 
-	-- мягкая тень под рамкой
 	local shadow = new("Frame", {
 		Name = "Shadow",
 		BackgroundColor3 = T.Dim,
 		BackgroundTransparency = 0.45,
-		Position = UDim2.fromOffset(0, 12),
+		Position = UDim2.fromOffset(0, 14),
 		Size = UDim2.fromScale(1, 1),
 		Parent = window,
 	})
-	corner(shadow, 24)
+	corner(shadow, 18)
 
-	-- массивная рамка: нижняя грань + лицевая часть + фаска + бронзовый кант + поле
-	local frame, frameFace = plate(window, "Frame", {
-		name = "Frame",
-		color = T.Frame,
-		lipColor = T.FrameLip,
-		lip = 8,
-		radius = 22,
-		outline = 3,
-		size = UDim2.fromScale(1, 1),
-	})
-	frame.Active = true
-	new("Frame", {
-		Name = "Bevel",
-		BackgroundColor3 = T.Bevel,
-		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(22, 3),
-		Size = UDim2.new(1, -44, 0, 2),
-		Parent = frameFace,
-	})
-	local panel = new("Frame", {
-		Name = "Panel",
-		BackgroundColor3 = T.Panel,
-		Position = UDim2.fromOffset(BORDER, BORDER),
-		Size = UDim2.new(1, -BORDER * 2, 1, -BORDER * 2),
-		Parent = frameFace,
-	})
-	corner(panel, 14)
-	stroke(panel, T.Rim, 2)
-	ui.panel = panel
-
-	-- Лента-баннер над верхней кромкой: два «хвоста» по бокам + объёмная золотая плашка с заголовком.
-	local banner = new("Frame", {
-		Name = "Banner",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, 4),
-		Size = UDim2.fromOffset(320, 62),
-		ZIndex = 3,
+	-- Рама: тёмное поле, стойки и балки из досок.
+	local frame = new("Frame", {
+		Name = "Frame",
+		BackgroundColor3 = T.WoodDark,
+		Size = UDim2.fromScale(1, 1),
+		Active = true,
 		Parent = window,
 	})
-	for _, side in { -1, 1 } do
-		plate(banner, "Frame", {
-			name = if side < 0 then "TailLeft" else "TailRight",
-			color = T.GoldLip,
-			lipColor = T.GoldDeep,
-			lip = 4,
-			radius = 8,
-			outline = 3,
-			size = UDim2.fromOffset(80, 44),
-			anchor = Vector2.new(0.5, 0.5),
-			position = UDim2.new(0.5, side * 168, 0.5, 10),
-			z = 3,
+	corner(frame, 12)
+	stroke(frame, T.Outline, 3)
+	local inner = new("Frame", {
+		Name = "Inner",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Position = UDim2.fromOffset(POST, BEAM),
+		Size = UDim2.fromOffset(INNER_W, INNER_H),
+		ZIndex = 1,
+		Parent = frame,
+	})
+	gradient(inner, T.Bg, T.BgDeep)
+	stroke(inner, T.Outline, 3)
+	for _, side in { 0, 1 } do
+		wood(frame, {
+			name = "Post",
+			vertical = true,
+			size = UDim2.new(0, POST, 1, -BEAM),
+			position = UDim2.new(side, if side == 0 then 0 else -POST, 0, BEAM / 2),
+			grain = { 0.35, 0.7 },
+			z = 2,
 		})
 	end
-	local _, bannerFace = plate(banner, "Frame", {
-		name = "Ribbon",
-		color = T.Gold,
-		lipColor = T.GoldLip,
-		lip = 6,
-		radius = 12,
-		outline = 3,
-		size = UDim2.fromScale(1, 1),
-		z = 4,
+	wood(frame, { name = "BeamTop", size = UDim2.new(1, 0, 0, BEAM), grain = { 0.32, 0.68 }, z = 3 })
+	wood(frame, {
+		name = "BeamBottom",
+		size = UDim2.new(1, 0, 0, BEAM),
+		position = UDim2.new(0, 0, 1, -BEAM),
+		grain = { 0.32, 0.68 },
+		z = 3,
 	})
-	-- светлая фаска ленты
-	new("Frame", {
-		Name = "Shine",
-		BackgroundColor3 = T.GoldHover,
-		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(14, 4),
-		Size = UDim2.new(1, -28, 0, 3),
-		ZIndex = 4,
-		Parent = bannerFace,
+
+	-- Металлические уголки (правый верхний — кнопка закрытия) с медной вставкой к центру окна.
+	for _, c in { { 0, 0 }, { 0, 1 }, { 1, 1 } } do
+		local plate = metal(window, "Frame", {
+			name = "Corner",
+			size = UDim2.fromOffset(CORNER, CORNER),
+			anchor = Vector2.new(c[1], c[2]),
+			position = UDim2.new(c[1], if c[1] == 0 then -6 else 6, c[2], if c[2] == 0 then -6 else 6),
+			z = 6,
+		})
+		local wedge = new("Frame", {
+			Name = "Copper",
+			BackgroundColor3 = T.Copper,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(if c[1] == 0 then 1 else 0, 0, if c[2] == 0 then 1 else 0, 0),
+			Size = UDim2.fromOffset(22, 22),
+			Rotation = 45,
+			ZIndex = 6,
+			Parent = plate,
+		})
+		corner(wedge, 3)
+		stroke(wedge, T.Outline, 2)
+	end
+	local close = metal(window, "TextButton", {
+		name = "Close",
+		size = UDim2.fromOffset(CORNER, CORNER),
+		anchor = Vector2.new(1, 0),
+		position = UDim2.new(1, 6, 0, -6),
+		z = 6,
 	})
+	local closeScale = new("UIScale", { Parent = close })
+	for _, rot in { 45, -45 } do
+		local bar = new("Frame", {
+			Name = "Cross",
+			BackgroundColor3 = T.Tan,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(36, 9),
+			Rotation = rot,
+			ZIndex = 7,
+			Parent = close,
+		})
+		corner(bar, 3)
+		stroke(bar, T.Outline, 2)
+	end
+	close.MouseEnter:Connect(function()
+		TweenService:Create(closeScale, TWEEN, { Scale = 1.07 }):Play()
+	end)
+	close.MouseLeave:Connect(function()
+		TweenService:Create(closeScale, TWEEN, { Scale = 1 }):Play()
+	end)
+	close.Activated:Connect(function()
+		ShopController.close()
+	end)
+
+	-- Каменная табличка с заголовком в деревянной оправе (над верхней балкой).
+	local plaque = new("Frame", {
+		Name = "Plaque",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 24),
+		Size = UDim2.fromOffset(340, 94),
+		ZIndex = 7,
+		Parent = window,
+	})
+	wood(plaque, { name = "Border", size = UDim2.fromScale(1, 1), radius = 20, outline = 3, grain = { 0.5 }, z = 7 })
+	local stone = new("Frame", {
+		Name = "Stone",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Position = UDim2.fromOffset(13, 13),
+		Size = UDim2.new(1, -26, 1, -26),
+		ZIndex = 8,
+		Parent = plaque,
+	})
+	gradient(stone, T.StoneLight, T.StoneDark)
+	corner(stone, 12)
+	stroke(stone, T.Outline, 2.5)
+	text({
+		name = "TitleShadow",
+		text = "ЛАВКА",
+		color = T.Outline,
+		font = F.Black,
+		size = 40,
+		frame = UDim2.fromScale(1, 1),
+		position = UDim2.fromOffset(0, 3),
+		align = Enum.TextXAlignment.Center,
+		z = 8,
+		parent = stone,
+	}).TextTransparency = 0.45
 	ui.title = text({
 		name = "Title",
 		text = "ЛАВКА",
-		color = T.GoldText,
+		color = T.Title,
 		font = F.Black,
-		size = 30,
+		size = 40,
 		frame = UDim2.fromScale(1, 1),
 		align = Enum.TextXAlignment.Center,
-		z = 5,
-		parent = bannerFace,
+		stroke = T.TitleStroke,
+		strokeWidth = 2.5,
+		z = 9,
+		parent = stone,
 	})
+	ui.titleShadow = stone:FindFirstChild("TitleShadow")
 
-	-- Круглая кнопка закрытия на правом верхнем углу рамки.
-	local _, closeFace = plateButton(window, {
-		name = "Close",
-		color = T.Terracotta,
-		lipColor = T.TerracottaLip,
-		hover = T.TerracottaHover,
-		lip = 5,
-		radius = UDim.new(1, 0),
-		outline = 3,
-		size = UDim2.fromOffset(52, 52),
-		anchor = Vector2.new(0.5, 0.5),
-		position = UDim2.new(1, -12, 0, 12),
-		z = 6,
-	}, function()
-		ShopController.close()
-	end)
-	for _, rot in { 45, -45 } do
-		local bar = new("Frame", {
-			BackgroundColor3 = T.Cream,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(22, 5),
-			Rotation = rot,
-			ZIndex = 6,
-			Parent = closeFace,
-		})
-		corner(bar, 3)
+	-- Факел над вкладками и руны над каменной плитой.
+	torch(inner, UDim2.fromOffset(18 + TAB_W / 2, 8))
+	local runeColors = { T.RuneOrange, T.RuneCyan, T.RuneCyan }
+	for i, strokes in RUNES do
+		rune(inner, UDim2.fromOffset(STONE_X + STONE_W - 150 + i * 40, 2), runeColors[i], strokes)
 	end
 
-	-- Ряд вкладок и баланс (ниже баннера)
-	local top = new("Frame", {
-		Name = "Top",
+	-- Вкладки категорий (столбец слева)
+	local tabs = new("Frame", {
+		Name = "Tabs",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(18, 40),
-		Size = UDim2.new(1, -36, 0, 42),
-		Parent = panel,
+		Position = UDim2.fromOffset(18, TABS_TOP),
+		Size = UDim2.fromOffset(TAB_W, INNER_H - TABS_TOP - 90),
+		Parent = inner,
 	})
-	local tabs = new(
-		"Frame",
-		{ Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, -220, 1, 0), Parent = top }
-	)
-	hlist(tabs, 8)
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Vertical,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, TAB_GAP),
+		Parent = tabs,
+	})
 	ui.tabs = {}
 	local function addTab(id: string, title: string, order: number)
 		local holder = new("Frame", {
 			Name = "Tab_" .. id,
 			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(150, 42),
+			Size = UDim2.fromOffset(TAB_W, TAB_H),
 			LayoutOrder = order,
 			Parent = tabs,
 		})
-		ui.tabs[id] = { holder = holder, title = title }
+		ui.tabs[id] = { holder = holder, title = caps(title) }
 	end
 	for i, c in Shop.Categories do
 		addTab(c.Id, c.Title, i)
 	end
 	addTab(BAG_TAB, "Сумка", 100)
 
-	local _, balFace = plate(top, "Frame", {
-		name = "Balance",
-		color = T.Inset,
-		lipColor = T.Outline,
-		lip = 3,
-		radius = 10,
-		size = UDim2.fromOffset(200, 42),
-		anchor = Vector2.new(1, 0),
-		position = UDim2.fromScale(1, 0),
+	-- Баланс (внизу столбца вкладок)
+	local bal = new("Frame", {
+		Name = "Balance",
+		BackgroundColor3 = T.Inset,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 18, 1, -18),
+		Size = UDim2.fromOffset(TAB_W, 52),
+		Parent = inner,
 	})
-	padding(balFace, 12, 0, 14, 0)
-	hlist(balFace, 8, Enum.HorizontalAlignment.Right)
-	coin(balFace, 20, 1)
+	corner(bal, 10)
+	stroke(bal, T.StoneEdge, 2)
+	padding(bal, 12, 0, 12, 0)
+	hlist(bal, 8, Enum.HorizontalAlignment.Center)
+	coin(bal, 22, 1)
 	ui.balance = text({
 		text = "0",
 		font = F.Black,
-		size = 18,
+		size = 20,
 		frame = UDim2.fromScale(0, 1),
 		auto = Enum.AutomaticSize.X,
 		order = 2,
-		parent = balFace,
+		parent = bal,
 	})
 	text({
-		text = Economy.CurrencyName:upper(),
+		text = caps(Economy.CurrencyName),
 		color = T.Gold,
 		font = F.ExtraBold,
-		size = 12,
+		size = 13,
 		frame = UDim2.fromScale(0, 1),
 		auto = Enum.AutomaticSize.X,
 		order = 3,
-		parent = balFace,
+		parent = bal,
 	})
 
-	-- Сетка слотов: ширина ячейки — доля ширины сетки, высоту задаёт UIAspectRatioConstraint внутри UIGridLayout.
+	-- Каменная плита с сеткой карточек
+	local slab = new("Frame", {
+		Name = "Slab",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Position = UDim2.fromOffset(STONE_X, STONE_TOP),
+		Size = UDim2.fromOffset(STONE_W, INNER_H - STONE_TOP - 18),
+		Parent = inner,
+	})
+	gradient(slab, T.StoneLight, T.StoneDark)
+	corner(slab, 10)
+	stroke(slab, T.Outline, 3)
+	new("Frame", {
+		Name = "Bevel",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.7,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(12, 3),
+		Size = UDim2.new(1, -24, 0, 2),
+		Parent = slab,
+	})
+	-- пара трещин по краям плиты
+	for _, c in { { 0.06, 0.08, 34, 38 }, { 0.93, 0.9, 40, -32 }, { 0.5, 0.985, 46, 84 } } do
+		new("Frame", {
+			Name = "Crack",
+			BackgroundColor3 = T.StoneEdge,
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(c[1], c[2]),
+			Size = UDim2.fromOffset(2, c[3]),
+			Rotation = c[4],
+			Parent = slab,
+		})
+	end
 	local grid = new("ScrollingFrame", {
 		Name = "Grid",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(18, GRID_TOP),
-		Size = UDim2.new(1, -36, 1, -GRID_TOP - INFO_H - 26),
+		Position = UDim2.fromOffset(14, 14),
+		Size = UDim2.new(1, -24, 1, -28),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = T.Gold,
-		ScrollBarImageTransparency = 0.3,
-		Parent = panel,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = T.WoodDark,
+		ScrollBarImageTransparency = 0.1,
+		Parent = slab,
 	})
 	local layout = new("UIGridLayout", {
 		CellSize = UDim2.new(1 / COLUMNS, -GRID_GAP, 1, 0),
@@ -952,52 +1290,70 @@ local function build()
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = grid,
 	})
-	new("UIAspectRatioConstraint", { AspectRatio = SLOT_ASPECT, Parent = layout })
-	padding(grid, 2, 4, 6, 8)
+	new("UIAspectRatioConstraint", { AspectRatio = CARD_ASPECT, Parent = layout })
+	padding(grid, 2, 2, 10, 6)
 	ui.grid = grid
 	ui.empty = text({
 		text = "",
-		color = T.Muted,
-		font = F.SemiBold,
-		size = 15,
+		color = T.StoneText,
+		font = F.ExtraBold,
+		size = 16,
 		frame = UDim2.new(1, -36, 0, 40),
-		position = UDim2.fromOffset(18, GRID_TOP + 30),
+		position = UDim2.new(0, 18, 0.4, 0),
 		align = Enum.TextXAlignment.Center,
-		parent = panel,
+		parent = slab,
 	})
 
-	-- Полоса характеристик выбранного предмета (внизу поля, сетку не трогает).
-	local _, infoFace = plate(panel, "Frame", {
-		name = "Info",
-		color = T.Inset,
-		lipColor = T.Outline,
-		lip = 4,
-		radius = 12,
-		size = UDim2.new(1, -36, 0, INFO_H),
-		anchor = Vector2.new(0, 1),
-		position = UDim2.new(0, 18, 1, -14),
+	-- Деревянная панель выбранного предмета с металлическими скобами по углам.
+	local detailH = INNER_H - DETAIL_TOP - 14
+	local detail = wood(inner, {
+		name = "Detail",
+		vertical = true,
+		size = UDim2.fromOffset(DETAIL_W, detailH),
+		position = UDim2.fromOffset(INNER_W - 18 - DETAIL_W, DETAIL_TOP),
+		radius = 8,
+		outline = 3,
+		grain = { 0.2, 0.5, 0.8 },
 	})
-	padding(infoFace, 16, 8, 12, 8)
-	ui.info = infoFace
+	for _, ax in { 0, 1 } do
+		for _, ay in { 0, 1 } do
+			metal(inner, "Frame", {
+				name = "Bracket",
+				size = UDim2.fromOffset(28, 28),
+				anchor = Vector2.new(0.5, 0.5),
+				position = UDim2.fromOffset(INNER_W - 18 - DETAIL_W + ax * DETAIL_W, DETAIL_TOP + ay * detailH),
+				radius = 5,
+				rivets = false,
+				z = 4,
+			})
+		end
+	end
+	ui.detail = new("Frame", {
+		Name = "Content",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(16, 18),
+		Size = UDim2.new(1, -32, 1, -34),
+		Parent = detail,
+	})
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 	ui.gui = gui
 
-	-- UIScale: окно (вместе с баннером) целиком в экране; на ПК 1:1, на телефонах — уменьшение.
+	-- UIScale: окно (вместе с табличкой) целиком в экране; на ПК 1:1, на телефонах — уменьшение.
 	local function rescale()
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
 		end
 		local vp = camera.ViewportSize
-		scale.Scale = math.clamp(math.min((vp.X - 40) / WINDOW_W, (vp.Y - 90) / WINDOW_H), 0.45, 1)
+		scale.Scale = math.clamp(math.min((vp.X - 40) / WINDOW_W, (vp.Y - 80) / WINDOW_H), 0.4, 1)
 	end
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 end
 
 ---------------------------------------------------------------------------
--- Вкладки
+-- Вкладки: каменные плашки, активная — песочная
 ---------------------------------------------------------------------------
 
 local function renderTabs()
@@ -1009,11 +1365,12 @@ local function renderTabs()
 		local active = id == view.tab
 		local _, face = plateButton(tab.holder, {
 			name = "Button",
-			color = if active then T.Gold else T.Slot,
-			lipColor = if active then T.GoldLip else T.Outline,
-			hover = if active then T.GoldHover else T.SlotHover,
-			lip = 4,
-			radius = 10,
+			color = Color3.fromRGB(226, 226, 226),
+			lipColor = if active then T.TanLip else T.StoneEdge,
+			hover = Color3.new(1, 1, 1),
+			lip = 5,
+			radius = 12,
+			outline = 2.5,
 			size = UDim2.fromScale(1, 1),
 		}, function()
 			if view.tab ~= id then
@@ -1022,11 +1379,16 @@ local function renderTabs()
 				refresh()
 			end
 		end)
+		if active then
+			gradient(face, T.TanLight, T.Tan)
+		else
+			gradient(face, T.StoneLight, T.Stone)
+		end
 		text({
 			text = tab.title,
-			color = if active then T.GoldText else T.Muted,
-			font = F.ExtraBold,
-			size = 15,
+			color = if active then T.TanText else T.StoneText,
+			font = F.Black,
+			size = 17,
 			frame = UDim2.fromScale(1, 1),
 			align = Enum.TextXAlignment.Center,
 			parent = face,
@@ -1035,16 +1397,16 @@ local function renderTabs()
 end
 
 ---------------------------------------------------------------------------
--- Слот: превью + объёмная кнопка
+-- Кнопки действий
 ---------------------------------------------------------------------------
 
--- Стили кнопок слота: Buy (золото) | Poor (не хватает Col) | Equip/Use (изумруд) | Held (статус, неактивна)
+-- Стили: Buy (дерево) | Poor (не хватает Col) | Equip/Use (изумруд) | Held (статус, неактивна)
 local BUTTON_STYLES = {
-	Buy = { color = T.Gold, lip = T.GoldLip, text = T.GoldText, hover = T.GoldHover },
+	Buy = { color = T.Buy, lip = T.BuyLip, text = T.Cream, hover = T.BuyHover },
 	Poor = { color = T.Poor, lip = T.PoorLip, text = T.PoorText },
 	Equip = { color = T.Emerald, lip = T.EmeraldLip, text = T.Cream, hover = T.EmeraldHover },
 	Use = { color = T.Emerald, lip = T.EmeraldLip, text = T.Cream, hover = T.EmeraldHover },
-	Held = { color = T.Inset, lip = T.Outline, text = T.Gold },
+	Held = { color = T.WoodInsetDeep, lip = T.Outline, text = T.Gold },
 }
 
 local function buy(item, qty: number)
@@ -1111,50 +1473,96 @@ local function slotAction(item)
 	}
 end
 
+---------------------------------------------------------------------------
+-- Карточка: название · модель · плашка с ценой или статусом
+---------------------------------------------------------------------------
+
+local CURRENCY = caps(Economy.CurrencyName)
+
+-- Что показать в плашке под моделью: { price? , label?, color }
+local function cardStatus(item)
+	if item.Kind == "Weapon" then
+		if state and state.equippedWeapon == item.WeaponId then
+			return { label = "В РУКАХ", color = T.Gold }
+		elseif ownsWeapon(item.WeaponId) then
+			return { label = "КУПЛЕНО", color = T.Success }
+		end
+	elseif item.Kind == "Artifact" then
+		local a = artifactState(item.ArtifactId)
+		if a then
+			return { label = if a.equipped then "НАДЕТО" else "КУПЛЕНО", color = if a.equipped then T.Gold else T.Success }
+		end
+	end
+	if view.mode == "bag" then
+		return { label = ("×%d"):format(stackCount(item.Id)), color = T.Cream }
+	end
+	if item.Price == 0 then
+		return { label = "БЕСПЛАТНО", color = T.Success }
+	end
+	return { price = item.Price, color = if balance() >= item.Price then T.Cream else T.PoorText }
+end
+
 local function renderSlot(item, order: number)
 	local selected = view.selected == item.Id
-	local rc = rarityColor(item)
-	local slot, face = plate(ui.grid, "TextButton", {
+	local card, face = plate(ui.grid, "TextButton", {
 		name = item.Id,
-		color = T.Slot,
-		lipColor = T.Outline,
-		lip = 5,
-		radius = 12,
+		color = T.Card,
+		lipColor = T.CardLip,
+		lip = 4,
+		radius = 8,
+		outline = 2,
 		size = UDim2.fromOffset(100, 100), -- реальный размер задаёт UIGridLayout
 		order = order,
 	})
-	if selected then
-		local outline = slot:FindFirstChildOfClass("UIStroke")
-		outline.Color = T.Gold
-		outline.Thickness = 3
-	end
+	local outline = card:FindFirstChildOfClass("UIStroke")
+	outline.Color = if selected then T.Tan else T.CardEdge
+	outline.Thickness = if selected then 3 else 2
 
-	-- превью: тёмная ниша, полоска редкости сверху
+	-- полоска редкости по верхней кромке
+	local strip = new("Frame", {
+		Name = "Rarity",
+		BackgroundColor3 = rarityColor(item),
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 3),
+		Size = UDim2.new(0.34, 0, 0, 3),
+		ZIndex = 2,
+		Parent = face,
+	})
+	corner(strip, 2)
+
+	local name = text({
+		name = "Name",
+		text = caps(Shop.displayName(item)),
+		font = F.ExtraBold,
+		size = 13,
+		frame = UDim2.new(1, -12, 0, 22),
+		position = UDim2.fromOffset(6, 8),
+		align = Enum.TextXAlignment.Center,
+		stroke = T.Outline,
+		strokeWidth = 1,
+		parent = face,
+	})
+	-- длинные названия уменьшаются, а не обрезаются
+	name.TextScaled = true
+	name.TextWrapped = true
+	new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8, Parent = name })
+
+	-- ниша с моделью
 	local niche = new("Frame", {
 		Name = "Preview",
 		BackgroundColor3 = T.Inset,
-		Position = UDim2.fromOffset(8, 8),
-		Size = UDim2.new(1, -16, 1, -76),
+		Position = UDim2.fromOffset(8, 33),
+		Size = UDim2.new(1, -16, 1, -78),
 		Parent = face,
 	})
-	corner(niche, 9)
-	stroke(niche, T.Outline, 2)
-	local strip = new("Frame", {
-		Name = "Rarity",
-		BackgroundColor3 = rc,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 5),
-		Size = UDim2.new(0.36, 0, 0, 4),
-		ZIndex = 3,
-		Parent = niche,
-	})
-	corner(strip, 2)
+	corner(niche, 6)
+	stroke(niche, T.CardLip, 1.5)
 	preview(niche, item)
 	if Shop.isStackable(item) and stackCount(item.Id) > 0 then
 		local badge = new("Frame", {
 			Name = "Count",
-			BackgroundColor3 = T.Frame,
+			BackgroundColor3 = T.BgDeep,
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -5, 1, -5),
 			Size = UDim2.fromOffset(0, 20),
@@ -1163,7 +1571,7 @@ local function renderSlot(item, order: number)
 			Parent = niche,
 		})
 		corner(badge, 6)
-		stroke(badge, T.Outline, 1.5)
+		stroke(badge, T.CardEdge, 1.5)
 		padding(badge, 6, 0, 6, 0)
 		text({
 			text = "×" .. stackCount(item.Id),
@@ -1176,68 +1584,42 @@ local function renderSlot(item, order: number)
 		})
 	end
 
-	-- название
+	-- плашка с ценой
+	local status = cardStatus(item)
+	local pill = new("Frame", {
+		Name = "Price",
+		BackgroundColor3 = T.BgDeep,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.new(1, -18, 0, 30),
+		Parent = face,
+	})
+	corner(pill, 7)
+	stroke(pill, T.CardEdge, 1.5)
+	local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = pill })
+	hlist(row, 6, Enum.HorizontalAlignment.Center)
+	if status.price then
+		coin(row, 17, 1)
+	end
 	text({
-		name = "Name",
-		text = Shop.displayName(item),
-		font = F.ExtraBold,
-		size = 13,
-		frame = UDim2.new(1, -16, 0, 20),
-		position = UDim2.new(0, 8, 1, -66),
-		align = Enum.TextXAlignment.Center,
-		truncate = Enum.TextTruncate.AtEnd,
-		parent = face,
+		text = if status.price then formatNumber(status.price) .. " " .. CURRENCY else status.label,
+		color = status.color,
+		font = F.Black,
+		size = 14,
+		frame = UDim2.fromScale(0, 1),
+		auto = Enum.AutomaticSize.X,
+		order = 2,
+		parent = row,
 	})
 
-	-- объёмная кнопка внизу слота
-	local action = slotAction(item)
-	local s = BUTTON_STYLES[action.style]
-	local _, btnFace = plateButton(face, {
-		name = "Action",
-		color = s.color,
-		lipColor = s.lip,
-		hover = s.hover,
-		lip = 4,
-		radius = 8,
-		size = UDim2.new(1, -16, 0, 38),
-		anchor = Vector2.new(0, 1),
-		position = UDim2.new(0, 8, 1, -8),
-	}, action.onClick)
-	if action.price then
-		local row =
-			new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = btnFace })
-		hlist(row, 6, Enum.HorizontalAlignment.Center)
-		coin(row, 16, 1)
-		text({
-			text = formatNumber(action.price),
-			color = s.text,
-			font = F.Black,
-			size = 17,
-			frame = UDim2.fromScale(0, 1),
-			auto = Enum.AutomaticSize.X,
-			order = 2,
-			parent = row,
-		})
-	else
-		text({
-			text = action.label,
-			color = s.text,
-			font = F.Black,
-			size = 13,
-			frame = UDim2.fromScale(1, 1),
-			align = Enum.TextXAlignment.Center,
-			parent = btnFace,
-		})
-	end
-
-	-- клик по слоту выбирает предмет для полосы характеристик; наведение подсвечивает
-	slot.MouseEnter:Connect(function()
-		TweenService:Create(face, TWEEN, { BackgroundColor3 = T.SlotHover }):Play()
+	-- клик выбирает предмет для панели справа; наведение подсвечивает
+	card.MouseEnter:Connect(function()
+		TweenService:Create(face, TWEEN, { BackgroundColor3 = T.CardHover }):Play()
 	end)
-	slot.MouseLeave:Connect(function()
-		TweenService:Create(face, TWEEN, { BackgroundColor3 = T.Slot }):Play()
+	card.MouseLeave:Connect(function()
+		TweenService:Create(face, TWEEN, { BackgroundColor3 = T.Card }):Play()
 	end)
-	slot.Activated:Connect(function()
+	card.Activated:Connect(function()
 		if view.selected ~= item.Id then
 			view.selected = item.Id
 			refresh()
@@ -1246,49 +1628,152 @@ local function renderSlot(item, order: number)
 end
 
 ---------------------------------------------------------------------------
--- Полоса характеристик
+-- Панель предмета справа
 ---------------------------------------------------------------------------
 
-local function chip(parent, label: string, order: number)
-	local c = new("Frame", {
-		Name = "Chip",
-		BackgroundColor3 = T.Slot,
-		Size = UDim2.fromOffset(0, 30),
-		AutomaticSize = Enum.AutomaticSize.X,
+local function statRow(parent, label: string, order: number, accent: Color3)
+	local row = new("Frame", {
+		Name = "Stat",
+		BackgroundColor3 = T.Outline,
+		BackgroundTransparency = 0.6,
+		Size = UDim2.new(1, 0, 0, 26),
 		LayoutOrder = order,
 		Parent = parent,
 	})
-	corner(c, 8)
-	stroke(c, T.Outline, 1.5)
-	padding(c, 10, 0, 10, 0)
+	corner(row, 6)
+	local gem = new("Frame", {
+		Name = "Gem",
+		BackgroundColor3 = accent,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 14, 0.5, 0),
+		Size = UDim2.fromOffset(9, 9),
+		Rotation = 45,
+		Parent = row,
+	})
+	stroke(gem, T.Outline, 1.5)
 	text({
 		text = label,
 		font = F.Bold,
 		size = 13,
-		frame = UDim2.fromScale(0, 1),
-		auto = Enum.AutomaticSize.X,
-		parent = c,
+		frame = UDim2.new(1, -34, 1, 0),
+		position = UDim2.fromOffset(28, 0),
+		truncate = Enum.TextTruncate.AtEnd,
+		parent = row,
 	})
 end
 
+-- Деревянная кнопка панели: { label?, price?, style, onClick? }
+local function actionButton(parent, a, props)
+	local s = BUTTON_STYLES[a.style]
+	local _, face = plateButton(parent, {
+		name = props.name or ("Action_" .. a.style),
+		color = s.color,
+		lipColor = s.lip,
+		hover = s.hover,
+		lip = props.lip or 5,
+		radius = 10,
+		outline = 2.5,
+		size = props.size,
+		position = props.position,
+		anchor = props.anchor,
+		order = props.order,
+	}, a.onClick)
+	new("Frame", {
+		Name = "Shine",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.82,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(10, 4),
+		Size = UDim2.new(1, -20, 0, 2),
+		Parent = face,
+	})
+	local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = face })
+	hlist(row, 8, Enum.HorizontalAlignment.Center)
+	local size = props.textSize or 20
+	text({
+		text = a.label,
+		color = s.text,
+		font = F.Black,
+		size = size,
+		frame = UDim2.fromScale(0, 1),
+		auto = Enum.AutomaticSize.X,
+		stroke = T.Outline,
+		strokeWidth = if size >= 18 then 2 else 1.5,
+		order = 1,
+		parent = row,
+	})
+	if a.price then
+		coin(row, size - 2, 2)
+		text({
+			text = formatNumber(a.price),
+			color = s.text,
+			font = F.Black,
+			size = size,
+			frame = UDim2.fromScale(0, 1),
+			auto = Enum.AutomaticSize.X,
+			stroke = T.Outline,
+			strokeWidth = 2,
+			order = 3,
+			parent = row,
+		})
+	end
+end
+
 local function renderInfo(item)
-	for _, child in ui.info:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
+	for _, child in ui.detail:GetChildren() do
+		child:Destroy()
 	end
 	if not item then
 		return
 	end
 
-	-- справа: покупка пачкой и «выпить» для расходников у прилавка
-	local actions = {}
+	-- заголовок и редкость
+	text({
+		name = "Title",
+		text = caps(Shop.displayName(item)),
+		font = F.Black,
+		size = 21,
+		frame = UDim2.new(1, 0, 0, 28),
+		align = Enum.TextXAlignment.Center,
+		truncate = Enum.TextTruncate.AtEnd,
+		stroke = T.Outline,
+		strokeWidth = 2,
+		parent = ui.detail,
+	})
+	text({
+		name = "Rarity",
+		text = Shop.RarityNames[item.Rarity] or item.Rarity,
+		color = rarityColor(item),
+		font = F.ExtraBold,
+		size = 12,
+		frame = UDim2.new(1, 0, 0, 16),
+		position = UDim2.fromOffset(0, 30),
+		align = Enum.TextXAlignment.Center,
+		stroke = T.Outline,
+		strokeWidth = 1,
+		parent = ui.detail,
+	})
+
+	-- крупное превью в тёмной нише
+	local box = new("Frame", {
+		Name = "Preview",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Position = UDim2.fromOffset(0, 52),
+		Size = UDim2.new(1, 0, 0, 170),
+		Parent = ui.detail,
+	})
+	gradient(box, T.WoodInset, T.WoodInsetDeep)
+	corner(box, 8)
+	stroke(box, T.Outline, 2)
+	preview(box, item)
+
+	-- дополнительные кнопки: «выпить» и покупка пачкой у прилавка
+	local extras = {}
 	if view.mode == "shop" and Shop.isStackable(item) then
 		if item.Kind == "Consumable" and stackCount(item.Id) > 0 then
-			table.insert(actions, {
+			table.insert(extras, {
 				label = "ВЫПИТЬ",
 				style = "Use",
-				width = 84,
 				onClick = function()
 					invoke("UseItem", { itemId = item.Id })
 				end,
@@ -1297,89 +1782,87 @@ local function renderInfo(item)
 		local qty = Shop.MaxBulk
 		local price = item.Price * qty
 		if stackCount(item.Id) + qty <= Shop.maxStack(item) then
-			table.insert(actions, {
+			table.insert(extras, {
 				label = ("×%d · %s"):format(qty, formatNumber(price)),
 				style = if balance() >= price then "Buy" else "Poor",
-				width = 110,
 				onClick = function()
 					buy(item, qty)
 				end,
 			})
 		end
 	end
-	local actionsW = 0
-	for _, a in actions do
-		actionsW += a.width + 8
-	end
 
-	-- слева: редкость и название
-	local head = new(
-		"Frame",
-		{ Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(0, 220, 1, 0), Parent = ui.info }
-	)
-	text({
-		text = Shop.RarityNames[item.Rarity] or item.Rarity,
-		color = rarityColor(item),
-		font = F.ExtraBold,
-		size = 11,
-		frame = UDim2.new(1, 0, 0, 16),
-		position = UDim2.fromOffset(0, 8),
-		parent = head,
-	})
-	text({
-		text = Shop.displayName(item),
-		font = F.Black,
-		size = 18,
-		frame = UDim2.new(1, 0, 0, 26),
-		position = UDim2.fromOffset(0, 26),
-		truncate = Enum.TextTruncate.AtEnd,
-		parent = head,
-	})
+	local MAIN_H, EXTRA_H, GAP = 58, 40, 10
+	local statsTop = 52 + 170 + GAP
+	local reserved = MAIN_H + GAP + (if #extras > 0 then EXTRA_H + 8 else 0)
 
-	-- середина: чипы характеристик
-	local chips = new("Frame", {
-		Name = "Chips",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(232, 0),
-		Size = UDim2.new(1, -232 - actionsW, 1, 0),
+	-- характеристики и описание
+	local stats = new("Frame", {
+		Name = "Stats",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Position = UDim2.fromOffset(0, statsTop),
+		Size = UDim2.new(1, 0, 1, -statsTop - reserved),
 		ClipsDescendants = true,
-		Parent = ui.info,
+		Parent = ui.detail,
 	})
-	hlist(chips, 8)
+	gradient(stats, T.WoodInset, T.WoodInsetDeep)
+	corner(stats, 8)
+	stroke(stats, T.Outline, 2)
+	padding(stats, 10, 10, 10, 10)
+	new("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 6),
+		Parent = stats,
+	})
 	for i, label in chipsOf(item) do
-		chip(chips, label, i)
+		statRow(stats, label, i, rarityColor(item))
+	end
+	local description = Shop.description(item)
+	if description ~= "" then
+		text({
+			name = "Description",
+			text = description,
+			color = T.Muted,
+			font = F.SemiBold,
+			size = 12,
+			frame = UDim2.new(1, 0, 0, 0),
+			auto = Enum.AutomaticSize.Y,
+			wrap = true,
+			order = 100,
+			parent = stats,
+		})
 	end
 
-	if #actions > 0 then
-		local right = new("Frame", {
-			Name = "Actions",
+	-- главная кнопка: купить / экипировать / надеть / использовать / статус
+	local main = slotAction(item)
+	actionButton(ui.detail, {
+		label = main.label or "КУПИТЬ",
+		price = main.price,
+		style = main.style,
+		onClick = main.onClick,
+	}, {
+		name = "Main",
+		size = UDim2.new(1, 0, 0, MAIN_H),
+		anchor = Vector2.new(0, 1),
+		position = UDim2.fromScale(0, 1),
+		textSize = 22,
+	})
+	if #extras > 0 then
+		local row = new("Frame", {
+			Name = "Extras",
 			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.new(0, actionsW, 1, 0),
-			Parent = ui.info,
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, -(MAIN_H + 8)),
+			Size = UDim2.new(1, 0, 0, EXTRA_H),
+			Parent = ui.detail,
 		})
-		hlist(right, 8, Enum.HorizontalAlignment.Right)
-		for i, a in actions do
-			local s = BUTTON_STYLES[a.style]
-			local _, f = plateButton(right, {
-				name = "Small_" .. a.style,
-				color = s.color,
-				lipColor = s.lip,
-				hover = s.hover,
-				lip = 4,
-				radius = 8,
-				size = UDim2.fromOffset(a.width, 42),
+		hlist(row, 8, Enum.HorizontalAlignment.Center)
+		for i, a in extras do
+			actionButton(row, a, {
+				size = UDim2.new(1 / #extras, -8 * (#extras - 1) / #extras, 1, 0),
 				order = i,
-			}, a.onClick)
-			text({
-				text = a.label,
-				color = s.text,
-				font = F.Black,
-				size = 13,
-				frame = UDim2.fromScale(1, 1),
-				align = Enum.TextXAlignment.Center,
-				parent = f,
+				lip = 4,
+				textSize = 14,
 			})
 		end
 	end
@@ -1446,6 +1929,7 @@ function ShopController.open(mode: string, shopId: string?, anchor: BasePart?)
 
 	local stall = Shop.Stalls[view.shopId] or Shop.Stalls.TownMerchant
 	ui.title.Text = if mode == "bag" then "СУМКА" else (stall.Banner or stall.Title)
+	ui.titleShadow.Text = ui.title.Text
 
 	-- Курсор освобождается сам, пока окно видно (тег ReleaseCursor → MouseBehavior.Default).
 	ui.dim.Visible = true

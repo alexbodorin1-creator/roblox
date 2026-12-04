@@ -152,22 +152,6 @@ Shop.Items = {
 		Rarity = "Rare",
 	},
 	{
-		Id = "weapon_dawn",
-		Category = "Weapons",
-		Kind = "Weapon",
-		WeaponId = "DawnBlade",
-		Price = 900,
-		Rarity = "Rare",
-	},
-	{
-		Id = "weapon_warden",
-		Category = "Weapons",
-		Kind = "Weapon",
-		WeaponId = "EmeraldWarden",
-		Price = 2200,
-		Rarity = "Epic",
-	},
-	{
 		Id = "weapon_flame_rune",
 		Category = "Weapons",
 		Kind = "Weapon",

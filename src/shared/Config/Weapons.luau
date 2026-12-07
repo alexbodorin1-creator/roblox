@@ -8,6 +8,7 @@ export type ComboHit = {
 	Poise: number, -- урон по стойке цели
 	StaminaCost: number,
 	Recovery: number, -- пауза до следующего удара
+	HitDelay: number?, -- через сколько секунд после запроса сервер наносит урон (замах тяжёлого оружия); nil — сразу
 }
 
 -- Эффекты оружия (клиент, косметика). Всё включается только во время удара/попадания.
@@ -347,9 +348,9 @@ local list: { [string]: Weapon } = {
 		MaxTargets = 4,
 		ComboWindow = 1.0,
 		Combo = {
-			{ Damage = 24, Poise = 22, StaminaCost = 9, Recovery = 0.55 },
-			{ Damage = 27, Poise = 25, StaminaCost = 9, Recovery = 0.55 },
-			{ Damage = 48, Poise = 55, StaminaCost = 16, Recovery = 1.1 },
+			{ Damage = 24, Poise = 22, StaminaCost = 9, Recovery = 0.55, HitDelay = 0.16 },
+			{ Damage = 27, Poise = 25, StaminaCost = 9, Recovery = 0.55, HitDelay = 0.16 },
+			{ Damage = 48, Poise = 55, StaminaCost = 16, Recovery = 1.1, HitDelay = 0.3 },
 		},
 		TrailColor = Color3.fromRGB(255, 226, 150),
 		FinisherTrailColor = Color3.fromRGB(255, 170, 60),
@@ -507,9 +508,9 @@ local list: { [string]: Weapon } = {
 		MaxTargets = 5,
 		ComboWindow = 1.05,
 		Combo = {
-			{ Damage = 34, Poise = 26, StaminaCost = 10, Recovery = 0.6 },
-			{ Damage = 38, Poise = 29, StaminaCost = 10, Recovery = 0.6 },
-			{ Damage = 70, Poise = 62, StaminaCost = 18, Recovery = 1.15 },
+			{ Damage = 34, Poise = 26, StaminaCost = 10, Recovery = 0.6, HitDelay = 0.16 },
+			{ Damage = 38, Poise = 29, StaminaCost = 10, Recovery = 0.6, HitDelay = 0.16 },
+			{ Damage = 70, Poise = 62, StaminaCost = 18, Recovery = 1.15, HitDelay = 0.3 },
 		},
 		TrailColor = Color3.fromRGB(190, 130, 255),
 		FinisherTrailColor = Color3.fromRGB(140, 60, 255),

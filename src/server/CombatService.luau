@@ -248,16 +248,39 @@ local function onAttackRequest(player: Player, aim: any)
 	-- VFX замаха для всех клиентов (свой клиент уже проиграл его локально и пропустит).
 	combatEvent:FireAllClients({ kind = Kind.Swing, character = session.character, combo = index })
 
-	CombatService.hitArea(player, {
-		origin = root.Position,
-		direction = direction,
-		range = Hitbox.weaponRange(weapon) + Combat.Network.RangeTolerance,
-		angle = weapon.HitAngle,
-		maxTargets = weapon.MaxTargets,
-		damage = hit.Damage,
-		poise = hit.Poise,
-		combo = index,
-	})
+	local function strike()
+		CombatService.hitArea(player, {
+			origin = root.Position,
+			direction = direction,
+			range = Hitbox.weaponRange(weapon) + Combat.Network.RangeTolerance,
+			angle = weapon.HitAngle,
+			maxTargets = weapon.MaxTargets,
+			damage = hit.Damage,
+			poise = hit.Poise,
+			combo = index,
+		})
+	end
+	if not hit.HitDelay then
+		strike()
+		return
+	end
+	-- Тяжёлое оружие: урон, когда клинок долетает. Оглушение, рывок, блок, смерть или смена оружия
+	-- во время замаха отменяют удар (стамина уже потрачена).
+	local character = session.character
+	task.delay(hit.HitDelay, function()
+		if
+			SessionService.get(player) ~= session
+			or session.character ~= character
+			or not SessionService.isAlive(session)
+			or getWeapon(player) ~= weapon
+		then
+			return
+		end
+		local current = SessionService.getState(session)
+		if current == "Idle" or current == "Sprinting" then
+			strike()
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------

@@ -587,6 +587,7 @@ local function setTwoHanded(character: Model, blade: BasePart?, look: any?)
 	ik.EndEffector = leftHand
 	ik.Target = att
 	ik.Weight = 1
+	ik.SmoothTime = 0 -- без сглаживания: иначе на быстрых махах кисть отстаёт от рукояти
 	ik.Parent = humanoid
 end
 

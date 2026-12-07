@@ -63,6 +63,13 @@ for i, name in Anim.ComboClips do
 		end
 	end
 end
+-- Имена рывка: общий и из наборов оружия.
+local DASH_ACTIONS = { Dash = true }
+for _, set in Anim.WeaponSets do
+	if set.Dash then
+		DASH_ACTIONS[set.Dash] = true
+	end
+end
 local ATTACK_ACTIONS = table.clone(COMBO_INDEX)
 ATTACK_ACTIONS.EnemyChop = true
 
@@ -70,6 +77,11 @@ local GROUNDED = {
 	[Enum.HumanoidStateType.Running] = true,
 	[Enum.HumanoidStateType.RunningNoPhysics] = true,
 	[Enum.HumanoidStateType.Landed] = true,
+}
+
+local AIRBORNE = {
+	[Enum.HumanoidStateType.Jumping] = true,
+	[Enum.HumanoidStateType.Freefall] = true,
 }
 
 ---------------------------------------------------------------------------
@@ -383,7 +395,7 @@ local function computeState(rig, states, speed: number): string
 		return "Stunned"
 	end
 	local action = rig.action and rig.action.name
-	if action == "Dash" then
+	if action and DASH_ACTIONS[action] then
 		return "Dashing"
 	elseif action and ATTACK_ACTIONS[action] then
 		return "Attacking"
@@ -395,8 +407,8 @@ local function computeState(rig, states, speed: number): string
 	return if isMoving(rig, speed) then "Moving" else "Idle"
 end
 
--- Кандидаты цикла по порядку: играет первый опубликованный. Пустой список — циклов нет
--- (в воздухе: прыжок/падение играет штатный Animate).
+-- Кандидаты цикла по порядку: играет первый опубликованный. В воздухе — Air из набора оружия
+-- (двуручник), у остальных такого трека нет и прыжок/падение играет штатный Animate.
 local function loopCandidates(rig, states, speed: number): { string }
 	local list = {}
 	if states.Stagger then
@@ -410,6 +422,9 @@ local function loopCandidates(rig, states, speed: number): { string }
 		table.insert(list, "Block")
 	end
 	if not isGrounded(rig) then
+		if AIRBORNE[rig.humanoid:GetState()] then
+			table.insert(list, "Air")
+		end
 		return list
 	end
 	if not isMoving(rig, speed) then

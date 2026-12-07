@@ -118,6 +118,22 @@ AnimationsConfig.Loops = {
 		FadeOut = 0.15,
 		Fallback = "Block",
 	} :: Track,
+	-- Оглушение и прыжок двуручника. Генератор — studio_scripts/create_greatsword_reactions.luau.
+	GreatswordStagger = {
+		AnimationId = "rbxassetid://77334812760328",
+		Source = "Greatsword_Stagger",
+		Priority = Enum.AnimationPriority.Action2,
+		FadeIn = 0.1,
+		FadeOut = 0.2,
+		Fallback = "Stagger",
+	} :: Track,
+	GreatswordAir = {
+		AnimationId = "rbxassetid://120324536071376",
+		Source = "Greatsword_Air",
+		Priority = Enum.AnimationPriority.Movement,
+		FadeIn = 0.12,
+		FadeOut = 0.15,
+	} :: Track,
 	-- Стойки по классам оружия (референсы). Генератор — studio_scripts/create_stance_pack.luau.
 	-- *Idle — спокойная поза в безопасной зоне (IdleSafe набора), *Stance — боевая вне её.
 	SwordStance = {
@@ -266,13 +282,15 @@ AnimationsConfig.Actions = {
 		Fallback = "Slash3",
 	} :: Track,
 	-- Двуручник: удары тяжелее и длиннее одноручных; окно следа — по маркерам HitStart/HitEnd.
+	-- Касание клинка — ≈ 0.22 с после клика (финишер ≈ 0.36); урон на сервере ждёт Weapons[*].Combo[*].HitDelay.
+	-- Меняя Speed/StartTime, подстройте и HitDelay.
 	GreatswordAttack1 = {
 		AnimationId = "rbxassetid://71683557721735",
 		Source = "Greatsword_Attack1",
 		Priority = Enum.AnimationPriority.Action,
-		Speed = 1.2,
-		StartTime = 0.08,
-		FadeIn = 0.1,
+		Speed = 1.5,
+		StartTime = 0.14,
+		FadeIn = 0.08,
 		FadeOut = 0.2,
 		TrailStart = 0.32,
 		TrailEnd = 0.56,
@@ -282,9 +300,9 @@ AnimationsConfig.Actions = {
 		AnimationId = "rbxassetid://89641912027126",
 		Source = "Greatsword_Attack2",
 		Priority = Enum.AnimationPriority.Action,
-		Speed = 1.2,
-		StartTime = 0.08,
-		FadeIn = 0.1,
+		Speed = 1.5,
+		StartTime = 0.14,
+		FadeIn = 0.08,
 		FadeOut = 0.2,
 		TrailStart = 0.3,
 		TrailEnd = 0.56,
@@ -294,13 +312,40 @@ AnimationsConfig.Actions = {
 		AnimationId = "rbxassetid://114601251027394",
 		Source = "Greatsword_Attack3",
 		Priority = Enum.AnimationPriority.Action2,
-		Speed = 1.15,
-		StartTime = 0.1,
-		FadeIn = 0.1,
+		Speed = 1.5,
+		StartTime = 0.12,
+		FadeIn = 0.08,
 		FadeOut = 0.25,
 		TrailStart = 0.48,
 		TrailEnd = 0.68,
 		Fallback = "Slash3",
+	} :: Track,
+	GreatswordDash = {
+		AnimationId = "rbxassetid://138316174842193",
+		Source = "Greatsword_Dash",
+		Priority = Enum.AnimationPriority.Action2,
+		FadeIn = 0.08,
+		FadeOut = 0.15,
+		Speed = 1.1,
+		Fallback = "Dash",
+	} :: Track,
+	GreatswordParry = {
+		AnimationId = "rbxassetid://74446327352097",
+		Source = "Greatsword_Parry",
+		Priority = Enum.AnimationPriority.Action2,
+		FadeIn = 0.08,
+		FadeOut = 0.15,
+		TrailStart = 0.02,
+		TrailEnd = 0.18,
+		Fallback = "Parry",
+	} :: Track,
+	GreatswordEquip = {
+		AnimationId = "rbxassetid://135285222217619",
+		Source = "Greatsword_Equip",
+		Priority = Enum.AnimationPriority.Action,
+		FadeIn = 0.12,
+		FadeOut = 0.2,
+		Fallback = "Equip",
 	} :: Track,
 } :: { [string]: Track }
 
@@ -308,7 +353,7 @@ AnimationsConfig.Actions = {
 AnimationsConfig.ComboClips = { "Slash1", "Slash2", "Slash3" }
 
 -- Наборы анимаций по типу оружия (Weapons[*].Type): базовое имя трека → трек этого типа.
--- Чего нет в наборе — играет общий трек (рывок, парирование, оглушение, смена оружия).
+-- Чего нет в наборе — играет общий трек.
 AnimationsConfig.WeaponSets = {
 	-- Сначала ищется набор Weapons[*].Stance, потом набор по Type. IdleSafe — Idle в безопасной зоне.
 	OneHandedSword = { Idle = "SwordStance" },
@@ -324,6 +369,11 @@ AnimationsConfig.WeaponSets = {
 		Slash1 = "GreatswordAttack1",
 		Slash2 = "GreatswordAttack2",
 		Slash3 = "GreatswordAttack3",
+		Dash = "GreatswordDash",
+		Parry = "GreatswordParry",
+		Equip = "GreatswordEquip",
+		Stagger = "GreatswordStagger",
+		Air = "GreatswordAir", -- прыжок/падение; без этого ключа в воздухе играет штатный Animate
 	},
 } :: { [string]: { [string]: string } }
 

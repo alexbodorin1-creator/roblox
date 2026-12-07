@@ -63,6 +63,19 @@ function ConfigValidator.run()
 
 			for index, hit in weapon.Combo do
 				check(
+					hit.HitDelay == nil
+						or (
+							type(hit.HitDelay) == "number"
+							and hit.HitDelay > 0
+							and hit.HitDelay < (tonumber(hit.Recovery) or 0)
+						),
+					"error",
+					("%s: удар %d — HitDelay должен быть больше 0 и меньше Recovery"):format(
+						tostring(id),
+						index
+					)
+				)
+				check(
 					(tonumber(hit.Damage) or 0) > 0,
 					"error",
 					("%s: удар %d без урона"):format(tostring(id), index)
